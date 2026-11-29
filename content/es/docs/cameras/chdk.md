@@ -25,27 +25,22 @@ El equipo captura la fotografía por el cable USB: la cámara envía la imagen d
 Todavía no sabemos si la captura por transmisión funciona con estas cámaras; esa prueba está en la lista de pruebas pendientes en el banco de trabajo. Mientras no la hagamos, considera que la captura en la A2500 no está comprobada y no organices una jornada de digitalización que dependa de ella.
 {{< /callout >}}
 
-## Seleccionar el backend CHDK {#selecting-the-chdk-backend}
+## Indicarle a Captua qué cámaras tiene el equipo {#selecting-the-chdk-backend}
 
-Esta página corresponde a Captua 0.1.0-beta y a las versiones siguientes. Un equipo con una versión anterior no tiene ni el código del backend CHDK ni la dependencia `pychdk`, por lo que `CAMERA_BACKEND=chdk` no puede funcionar allí.
+Esta página corresponde a Captua 0.1.0-beta y a las versiones siguientes. Un equipo con una versión anterior no tiene ni el código del backend CHDK ni la dependencia `pychdk`.
 
-{{< callout type="warning" appearance="simple" >}}
-Debes indicar al equipo que use el backend CHDK para estas cámaras. La configuración predeterminada del backend usa otro sistema de cámaras, y la instalación del equipo no cambia esa elección automáticamente. Aunque prepares bien las dos tarjetas y conectes dos cámaras que funcionen, el equipo puede no mostrar nada porque está buscando otro tipo de cámara.
-{{< /callout >}}
+Desde Captua 0.3.0, el tipo de cámara no se fija en un archivo. Cada vez que se inicia, Captua decide qué tipo de cámara usar, en este orden:
 
-Antes de conectar una cámara CHDK, comprueba que el archivo `.env` del equipo, en la raíz del proyecto, incluya:
+1. el tipo que un administrador eligió en **Configuración › Cámaras**;
+2. el valor de `CAMERA_BACKEND` en el archivo `.env` de la raíz del proyecto, si el archivo lo define;
+3. el tipo de las cámaras conectadas en ese momento, si todas son del mismo tipo;
+4. el tipo que Captua usó la última vez que se inició.
 
-```
-CAMERA_BACKEND=chdk
-```
+Para usar cámaras CHDK, conéctalas e inicia sesión como administrador. Abre **Configuración › Cámaras** y, en "Tipo de cámara", elige "Cámaras Canon A2500 (CHDK)". También puedes elegir "Según las cámaras conectadas": así, en cada inicio, Captua usa el tipo de las cámaras que estén conectadas en ese momento. Si Captua pregunta "¿Reiniciar Captua?", presiona "Reiniciar Captua"; nadie podrá capturar durante alrededor de un minuto.
 
-Luego reinicia el servicio del backend para aplicar el cambio:
+Si `.env` todavía tiene una línea `CAMERA_BACKEND` para otro tipo de cámara y nadie ha elegido un tipo en Configuración, Captua usa el valor del archivo. Elige el tipo en Configuración o borra esa línea.
 
-```bash
-sudo systemctl restart dtk
-```
-
-Si no preparaste tú el equipo, consulta con quien lo hizo: quizá ya tenga esta configuración, o quizá use otro backend para otro par de cámaras.
+En un equipo con la versión 0.1.0-beta o la 0.2.0 de Captua, asegúrate de que el archivo `.env` incluya `CAMERA_BACKEND=chdk` y reinicia el servicio con `sudo systemctl restart dtk`.
 
 ## Preparar una tarjeta SD {#preparing-an-sd-card}
 

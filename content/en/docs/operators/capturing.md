@@ -5,7 +5,7 @@ translationKey: docs-operators-capturing
 docs_section: operators
 ---
 
-The capture screen shows what each camera sees. You turn the page, press the capture key, and Captua saves one image from each camera.
+On the capture screen you see what each camera sees. You turn the page, press the capture key, and Captua saves one image from each camera.
 
 ## Before the first capture of a volume {#before-the-first-capture-of-a-volume}
 
@@ -13,25 +13,25 @@ Captua may ask you for up to three things when you open the capture screen. You 
 
 - **Which camera photographs which page.** If Captua doesn't know, it shows both images and asks "Which image is the odd/recto page?". Choose it and click "Confirm".
 - **The focus check**, on a scanner with Canon DSLR cameras. See [Starting the day](/docs/operators/starting-the-day/).
-- **The color card shots.** If the unit asks for them, Captua shows "Take the color card shots". Place the card under each camera, under the same light as the pages, and click "Take shot" for each one. Click "Take again" if a shot isn't good, then "Continue". Captua asks again if someone changes the camera settings after the last shots.
+- **The color card shots.** If they are required on the unit, Captua shows "Take the color card shots". Place the card under each camera, under the same light as the pages, and click "Take shot" for each one. Click "Take again" if a shot isn't good, then "Continue". Captua asks again if someone changes the camera settings after the last shots.
 
-If you have no color card, click "Skip" and then "Skip the shots". Captua puts a mark on the volume saying that it has no color card shots.
+If you have no color card, click "Skip" and then "Skip the shots". Captua marks the volume as having no color card shots.
 
 ## One camera or two {#one-camera-or-two}
 
 In the "Camera Controls" panel, choose "Double Camera" for a bound volume photographed as page pairs, or "Single Camera" to photograph one image at a time. Captua opens a volume in the mode of its last capture, and a new volume with two cameras.
 
-With two cameras, the screen labels each image: "Right camera · even/verso" and "Left camera · odd/recto".
+With two cameras, Captua labels each image: "Right camera · even/verso" and "Left camera · odd/recto".
 
 ## Taking a capture {#taking-a-capture}
 
 1. Turn the page and set it in place for the capture.
-2. Press the capture key: the foot pedal, if the scanner has one, or the space bar. The round "Capture" button on the screen does the same.
+2. Press the capture key: the foot pedal, if the scanner has one, or the space bar. You can also click the round "Capture" button on the screen.
 3. Wait for Captua to finish the capture before you turn the page.
 
-Holding the key or the pedal down doesn't take a second capture, and the key does nothing while a capture is running, while a dialog is open or while you are typing in a text box.
+Holding the key or the pedal down doesn't take a second capture, and Captua ignores the key while a capture is running, while a dialog is open or while you are typing in a text box.
 
-Captua takes a capture with the space bar or the letter b. A foot pedal is a keyboard with one key, and Captua accepts it when it sends one of those two. If the pedal sends another key, an administrator or an operator assigns it once in **Settings › Capture key**: click "Press the key or pedal to assign" and press the pedal. From then on only that key takes a capture. "Use the default" goes back to the space bar and b.
+Captua takes a capture with the space bar or the letter b. A foot pedal is a keyboard with one key, and Captua accepts it when it sends one of those two. If the pedal sends another key, an administrator or an operator assigns it once in **Settings › Capture key**: click "Press the key or pedal to assign" and press the pedal. From then on Captua takes a capture only with that key. Click "Use the default" to go back to the space bar and b.
 
 ## Retaking the last capture {#retaking-the-last-capture}
 

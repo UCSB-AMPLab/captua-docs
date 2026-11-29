@@ -547,7 +547,7 @@ It records the sha256 of each RAW preview captured before previews were listed i
 sudo systemctl restart dtk
 ```
 
-The backend now reads the tenant and starts both schedules; from the release after 0.2.0 they send nothing until the mode allows it (6.2a). The backend runs each one first `CAPTUA_OFFSITE_BACKUP_DELAY` seconds after the start (300 by default), and again `CAPTUA_OFFSITE_BACKUP_INTERVAL` seconds after each run ends (1800 by default).
+The backend now reads the tenant and starts both schedules; from 0.3.0 they send nothing until the mode allows it (6.2a). The backend runs each one first `CAPTUA_OFFSITE_BACKUP_DELAY` seconds after the start (300 by default), and again `CAPTUA_OFFSITE_BACKUP_INTERVAL` seconds after each run ends (1800 by default).
 
 ### 6.2 Remove the hold {#remove-the-hold}
 
@@ -559,9 +559,9 @@ sudo rm /var/lib/dtk/offsite-hold
 
 The backend starts uploading at its next scheduled run, with no restart.
 
-### 6.2a Set the unit's mode (from the release after 0.2.0) {#set-the-units-mode}
+### 6.2a Set the unit's mode (from 0.3.0) {#set-the-units-mode}
 
-This step applies from the release after 0.2.0. 0.2.0 has no unit mode.
+This step applies from 0.3.0. 0.2.0 has no unit mode.
 
 From that release, a unit runs in one of three modes: "Scanner only", in which nothing leaves the unit; "Offsite copy only", in which the images and the catalogue are copied to the bucket; and "Fisqua", which adds the link to Fisqua. The backend sets the mode once, at the first start of that release, from what is configured at that start: "Fisqua" when the link to Fisqua is configured, "Offsite copy only" when the offsite copy is, and "Scanner only" otherwise. In this guide the update's start (2.2) comes before the offsite copy is provisioned (step 4), so on most units the backend sets "Scanner only", and the unit stays in that mode after the restart in 6.1: the backend uploads nothing and sends nothing to Fisqua. On a unit whose `offsite.env` already records a remote and a tenant (2.5), that start sets "Offsite copy only", or "Fisqua" when the link to Fisqua is configured; the hold (4.0) is then the only thing that stops uploads. The backend also sets "Scanner only" on a new unit, or a card, started before its offsite copy was provisioned.
 
@@ -587,7 +587,7 @@ Once the mode is set, the check in 6.3 also requires `mode_allows` and `images.m
 
   `read -rs` keeps the password off the screen and out of the shell history, and the request body goes through a pipe, so the password is never on a command line.
 
-  `held` is `false`; `enabled` and `images.enabled` are `true`; from the release after 0.2.0, `mode_allows` and `images.mode_allows` are `true` as well (6.2a); `images.misconfigured` is `null`; `last_verified_at` fills in once the first dump is verified. A missing or invalid dump recipient is not shown here: `enabled` stays `true` and `last_verified_at` does not advance, and each run writes `catalogue_backup_failed` to the system log.
+  `held` is `false`; `enabled` and `images.enabled` are `true`; from 0.3.0, `mode_allows` and `images.mode_allows` are `true` as well (6.2a); `images.misconfigured` is `null`; `last_verified_at` fills in once the first dump is verified. A missing or invalid dump recipient is not shown here: `enabled` stays `true` and `last_verified_at` does not advance, and each run writes `catalogue_backup_failed` to the system log.
 
 ### 6.4 Free one volume first {#free-one-volume-first}
 
@@ -798,11 +798,11 @@ Otherwise nothing is queued or sent, and at start the journal has `INFO app.core
 
 The backend sends manifests only when `CAPTUA_OFFSITE_REMOTE` is also set: the send pass runs inside the image upload schedule, which the backend starts only with a remote and a valid tenant. With a tenant and no remote, the backend queues manifests and never sends them.
 
-From the release after 0.2.0, the link works only while the unit is in "Fisqua" mode (6.2a); in any other mode the backend sends nothing to Fisqua and does not poll it.
+From 0.3.0, the link works only while the unit is in "Fisqua" mode (6.2a); in any other mode the backend sends nothing to Fisqua and does not poll it.
 
 The backend reads these settings at start. During an update, set them before step 6, and the restart in 6.1 applies them; outside an update, apply a change with `sudo systemctl restart dtk`. Every call goes over HTTPS with the unit's token. The backend never logs, stores, or returns the token; on the unit it is in `offsite.env`, and in the key file until you remove it.
 
-The release number is in the file `VERSION` at the root of the checkout (`0.2.0` in the current release). The backend sends it in each manifest as `systemVersion`: `<release>` when the checkout is on the commit tagged `<release>`, otherwise `<release>+g<first 12 characters of the backend commit>`. The backend reads the tag from the superproject's git files without running git: a tag it can find only inside a pack file, or in `packed-refs` without the fully-peeled line, counts as no tag, and the version is `+g…` even on the tagged commit (verify on a test unit).
+The release number is in the file `VERSION` at the root of the checkout. The backend sends it in each manifest as `systemVersion`: `<release>` when the checkout is on the commit tagged `<release>`, otherwise `<release>+g<first 12 characters of the backend commit>`. The backend reads the tag from the superproject's git files without running git: a tag it can find only inside a pack file, or in `packed-refs` without the fully-peeled line, counts as no tag, and the version is `+g…` even on the tagged commit (verify on a test unit).
 
 ### 9.2 Provisioning {#provisioning}
 
@@ -909,7 +909,7 @@ When Fisqua has decided a volume's records, the status poll reads the decisions 
 - A set for an earlier manifest is not applied. A set waits while a newer handover of the volume is not yet delivered.
 - When Fisqua's status offers a set and Fisqua answers the read with `404` and rule `no-decisions`, the backend applies nothing, writes `INFO app.core.fisqua_outbox: Fisqua has no decisions to give for volume <id> yet; read again at the next poll`, and reads the set again at the next poll. The link is not stopped. Any other `404` is a configuration stop (9.4).
 
-From the release after 0.2.0, the backend also applies these decisions:
+From 0.3.0, the backend also applies these decisions:
 
 - An excluded record, one Fisqua says is not a page of the volume, becomes `excluded`, with the same reviewer; no rejection is written and no image changes. An exclusion with a reason or with rotations is skipped.
 - A decision `missing_page`, with `side` `left` or `right`, marks a record captured with two cameras as missing that page; the current image of that side, if any, is superseded. A record in review or approved returns to captured, and the backend reopens a closed record. A record captured with one camera is skipped (`missing_page_single_record`).
@@ -930,7 +930,7 @@ INFO app.core.fisqua_decisions: Fisqua decisions <id> applied to volume <id>: ap
 INFO app.core.fisqua_outbox: Fisqua has no decisions to give for volume <id> yet; read again at the next poll
 ```
 
-From the release after 0.2.0, the decisions line carries more counts:
+From 0.3.0, the decisions line carries more counts:
 
 ```text
 INFO app.core.fisqua_decisions: Fisqua decisions <id> applied to volume <id>: approved=<n> rejected=<n> excluded=<n> unchanged=<n> skipped=<n> rotations=<n> rotations_skipped=<n> missing_pages=<n> placeholders=<n> requests_skipped=<n> reopened=<n>
@@ -962,7 +962,7 @@ Failures have their own lines: `Sending manifest <id> of volume <id> to Fisqua f
 
 ### 9.7 When nothing arrives in Fisqua {#when-nothing-arrives-in-fisqua}
 
-1. `GET /system/catalogue-backup` (6.3): `fisqua.configured` must be `true`, and from the release after 0.2.0 `fisqua.mode_allows` as well (6.2a). If `token_invalid` is `true`, the token is not 64 lowercase hexadecimal characters. If `configured` is `false` and `token_invalid` is `false`, check that `offsite.env` holds `DTK_FISQUA_TOKEN` (the command in 4.3 shows it as `(not shown)`), and check `DTK_FISQUA_ENV` and `DTK_OFFSITE_TENANT` there. During an update, set any change before step 6, and the restart in 6.1 applies it; outside an update, restart dtk with `sudo systemctl restart dtk`. If `config_error` is set, see the configuration stops in 9.4. For reason `version`, the backend retests every six hours with nothing done on the unit, provided some volume is handed over and received offsite and none of its records is captured; otherwise the stop holds until such a volume exists, or until an update or a configuration change removes it, and the backend retests nothing while the hold exists. `config_error.at` is the time the backend last recorded the stop, which a retest refused for version renews, and `config_error.retest_at` is the time of the last retest whose send failed (`null` otherwise). Both are UTC, written without an offset. The next retest is due six hours after the later of the two. If `held` is `true` and step 5 is complete, remove the hold (6.2); during an update, leave it.
+1. `GET /system/catalogue-backup` (6.3): `fisqua.configured` must be `true`, and from 0.3.0 `fisqua.mode_allows` as well (6.2a). If `token_invalid` is `true`, the token is not 64 lowercase hexadecimal characters. If `configured` is `false` and `token_invalid` is `false`, check that `offsite.env` holds `DTK_FISQUA_TOKEN` (the command in 4.3 shows it as `(not shown)`), and check `DTK_FISQUA_ENV` and `DTK_OFFSITE_TENANT` there. During an update, set any change before step 6, and the restart in 6.1 applies it; outside an update, restart dtk with `sudo systemctl restart dtk`. If `config_error` is set, see the configuration stops in 9.4. For reason `version`, the backend retests every six hours with nothing done on the unit, provided some volume is handed over and received offsite and none of its records is captured; otherwise the stop holds until such a volume exists, or until an update or a configuration change removes it, and the backend retests nothing while the hold exists. `config_error.at` is the time the backend last recorded the stop, which a retest refused for version renews, and `config_error.retest_at` is the time of the last retest whose send failed (`null` otherwise). Both are UTC, written without an offset. The next retest is due six hours after the later of the two. If `held` is `true` and step 5 is complete, remove the hold (6.2); during an update, leave it.
 2. The volume's line in 9.4. `Waiting for the complete offsite copy…` (the start of the text) means the upload has not verified every object: read the volume's offsite line and the `Image upload run` lines.
 3. The journal: `journalctl -u dtk --since "1 hour ago" | grep -E "Fisqua|Image upload run"`.
 4. The backend asks again every ten minutes about a delivered volume that Fisqua reports as `Fisqua does not know this volume yet`, and resends nothing on its own. To send it again, take the volume back from review and send it for review again: the backend queues a new manifest under a new id and sends it once the volume is received. The backend queues a new manifest only while some of the volume's records are in review; taking the volume back returns only those records to captured, and the backend queues nothing for a handover with no captured record.
@@ -994,7 +994,7 @@ sudo cat /etc/dtk/hostname-switch
 - The drop-in's `ConditionPathExists=!/etc/dtk/unresolved-deployment` is listed.
 - `check-stack-health.sh` reports the database healthy and port 5432 listening on the host, on any address, the frontend running, and nginx running.
 - The journal has no `Cannot start` and no `Traceback`; any `Volume layout:` lines are read as in 3.4. `offsite uploads are on hold` appears at each run while the hold exists.
-- `GET /system/catalogue-backup` (6.3) reports `held` as expected for the point of the procedure, and, on a unit with the link, `fisqua.configured` `true` with no `config_error`. From the release after 0.2.0, `mode_allows`, `images.mode_allows` and, on a unit with the link, `fisqua.mode_allows` are `true` once the mode is set (6.2a).
+- `GET /system/catalogue-backup` (6.3) reports `held` as expected for the point of the procedure, and, on a unit with the link, `fisqua.configured` `true` with no `config_error`. From 0.3.0, `mode_allows`, `images.mode_allows` and, on a unit with the link, `fisqua.mode_allows` are `true` once the mode is set (6.2a).
 - The journal, on a unit with the link, has no `Fisqua answered HTTP` line since the restart. The `Fisqua accepted manifest` line (9.6) appears only after a handed-over volume is received offsite; a `Fisqua outbox pass` line can also report a volume refused as not exportable. Neither appears while the hold exists.
 - On a volume handed over since the update, the Fisqua line under the offsite copy line reads `Sent to Fisqua; waiting for its status` or a status from Fisqua (9.4).
 - On a unit renamed from `digitool`: `hostname` prints `captua`; `getent` prints an address for both names; `HOST_IP=captua.local` and `CORS_ORIGINS` lists `http://captua.local` and `http://digitool.local`; `dtk-mdns-alias` is `enabled` and `active`; `/etc/dtk/hostname-switch` reads `state=done`. From another machine on the same network, `http://captua.local`, `http://digitool.local`, and the unit's IP each load the app and log in. On a unit that kept its name, the update's journal says why (2.6).
@@ -1005,6 +1005,6 @@ sudo cat /etc/dtk/hostname-switch
 
 1. Provision the card with `sudo ./scripts/setup.sh`, which names it `captua` (`sudo CAPTUA_HOSTNAME=captua-2 ./scripts/setup.sh` for a second unit at a site), then `sudo ./scripts/install-service.sh`, which also installs the unresolved-update drop-in (see [SD Card Distribution](/docs/deployment/sd-card-distribution/)).
 2. Write the key file and run `provision-rclone.sh` with `--tenant` and `--dump-recipient`, as in step 4. For a unit with the link to Fisqua, add `--fisqua-env` and a `FISQUA_TOKEN` line in the key file (9.2).
-3. Start or restart `dtk` and check as in 6.3. From the release after 0.2.0, set the unit's mode first (6.2a) if the unit was started before step 2.
+3. Start or restart `dtk` and check as in 6.3. From 0.3.0, set the unit's mode first (6.2a) if the unit was started before step 2.
 
 A new volume must be given its stem when it is created, so step 3 does not apply, and with nothing in the bucket before the unit, step 5 does not apply either.

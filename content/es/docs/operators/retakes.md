@@ -5,13 +5,13 @@ translationKey: "docs-operators-retakes"
 docs_section: "operators"
 ---
 
-Algunos pares de páginas hay que capturarlos de nuevo y otros nunca se capturaron. Captua muestra unos y otros en **Por recapturar**, en el orden de cada volumen. El número junto a **Por recapturar** en la barra lateral indica cuántos están pendientes.
+Algunos pares de páginas hay que capturarlos de nuevo y otros nunca se capturaron. Captua muestra unos y otros en **Por recapturar**, en el orden de cada volumen. Junto a **Por recapturar**, en la barra lateral, Captua muestra cuántos están pendientes.
 
 ## Qué hay en la lista {#what-is-in-the-list}
 
-- **Rechazados en la revisión.** Un revisor o un administrador rechazó las imágenes. La fila muestra quién las rechazó y cuándo, el motivo y la nota de quien revisó.
-- **"Par de páginas sin capturar".** Al volumen le falta un par de páginas completo. Alguien lo marcó como faltante, o lo pidió Fisqua.
-- **"Página sin capturar".** Una de las dos páginas del par nunca se fotografió. La fila dice cuál, por ejemplo "Nunca se fotografió la página par/verso." Tienes que capturar de nuevo el par completo con las dos cámaras: Captua reemplaza la captura anterior por la nueva.
+- **Rechazados en la revisión.** Un revisor o un administrador rechazó las imágenes. En la fila ves quién las rechazó y cuándo, el motivo y la nota de quien revisó.
+- **"Par de páginas sin capturar".** Al volumen le falta un par de páginas completo. Alguien lo marcó como faltante, o alguien lo pidió en Fisqua.
+- **"Página sin capturar".** Una de las dos páginas del par nunca se fotografió. En la fila ves cuál, por ejemplo "Nunca se fotografió la página par/verso." Tienes que capturar de nuevo el par completo con las dos cámaras: Captua reemplaza la captura anterior por la nueva.
 
 ## Capturar lo pendiente {#capturing-them}
 
