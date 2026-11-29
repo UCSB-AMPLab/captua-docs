@@ -18,7 +18,7 @@ Guía de una página para quienes operan el equipo de digitalización. Imprímel
 
 Para reiniciar, presiona "Reiniciar el equipo" en el mismo menú y luego "Sí, reiniciar". La pantalla queda negra un momento. No desconectes la corriente hasta que vuelva a aparecer la aplicación.
 
-Si eres administrador, también tienes los botones "Apagar" y "Reiniciar" en **Configuración → Energía**.
+Si eres administrador, también tienes los botones "Apagar" y "Reiniciar" en **Configuración › Energía**.
 
 **Si la pantalla no responde:** presiona una vez el botón de encendido del equipo. Así apagas el equipo de forma segura. Espera a que la pantalla quede negra antes de desconectar la corriente.
 
@@ -37,14 +37,13 @@ Usa las teclas Ctrl y Alt de la izquierda; las de la derecha no funcionan para e
 
 ## Cámaras réflex Canon: enfoque al iniciar la jornada {#canon-dslr-cameras-focusing-at-the-start-of-the-day}
 
-1. Pon el interruptor del lente en **AF** en las dos cámaras y toma la primera captura. Las dos cámaras enfocan automáticamente.
-2. Pasa el interruptor a **MF**, también **en las dos cámaras**. Así el enfoque queda fijo el resto de la jornada, porque la distancia entre la cámara y el documento no cambia.
+Captua revisa el enfoque contigo la primera vez que abres la pantalla de captura después de iniciar sesión. Sigue los pasos de [Revisar el enfoque, en Iniciar la jornada](/guia/operacion/iniciar-la-jornada/#check-the-focus-canon-dslr-cameras).
 
 Si dejas el interruptor en AF, cada captura tarda unos 12 segundos más y puede quedar bloqueada. En ese caso, la pantalla de captura puede mostrar una advertencia en el panel "Controles de cámara". Antes de empezar a digitalizar, mira el lente de cada cámara y comprueba que el interruptor está en **MF**. Captua intenta desactivar el flash. Comprueba que el flash esté cerrado antes de empezar.
 
 ## Enviar un volumen terminado a revisión {#sending-a-finished-volume-for-review}
 
-1. Abre el volumen: **Proyectos →** tu proyecto **→** el volumen. Si el equipo no usa proyectos, abre **Volúmenes →** el volumen.
+1. Abre el volumen: **Proyectos ›** tu proyecto **›** el volumen. Si el equipo no usa proyectos, abre **Volúmenes ›** el volumen.
 2. Presiona "Enviar a revisión", en la barra superior. Si ya habías enviado parte del volumen, el botón indica cuántos registros nuevos vas a enviar (por ejemplo, "Enviar 3 registros nuevos"). Si el botón indica cuántas recapturas faltan (por ejemplo, "Faltan 2 recapturas"), todavía no puedes enviar el volumen: termina primero las recapturas.
 3. En la confirmación, presiona "Enviar".
 
@@ -53,7 +52,7 @@ Desde ese momento los registros quedan en revisión y no puedes moverlos a otro 
 ## Si las cámaras no aparecen {#if-the-cameras-dont-appear}
 
 1. Si una cámara se apagó sola, presiona el disparador hasta la mitad para activarla, o vuelve a conectar el cable USB.
-2. Presiona "Reconectar cámaras". Está en **Resumen**, en la sección "Probar cámaras", y en la pantalla de captura, en el panel "Controles de cámara" (ábrelo con el ícono del engranaje).
+2. Presiona "Reconectar cámaras". Está en **Resumen**, en la sección "Cámaras", y en la pantalla de captura, en el panel "Controles de cámara" (ábrelo con el ícono del engranaje).
 3. Si siguen sin aparecer, presiona "Salir" en el menú de usuario (ver arriba) y vuelve a iniciar sesión.
 
 ## Si una cámara deja de responder {#if-a-camera-stops-responding}
@@ -61,6 +60,29 @@ Desde ese momento los registros quedan en revisión y no puedes moverlos a otro 
 1. En las cámaras réflex Canon, revisa que el interruptor del lente esté en **MF** (ver arriba).
 2. Apaga esa cámara, vuelve a encenderla y presiona "Reconectar cámaras".
 3. Si sigue igual, reinicia el equipo desde el menú de usuario (ver arriba).
+
+## Si una captura tarda demasiado {#if-a-capture-takes-too-long}
+
+A veces una cámara tarda mucho en responder. No vuelvas a presionar la tecla de captura ni pases la página: Captua te dice qué está pasando.
+
+1. Después de unos 10 segundos, Captua muestra "La cámara está tardando más de lo normal. Espera a que Captua termine esta captura." Espera.
+2. Si la cámara sigue sin responder, Captua muestra "La cámara no respondió a tiempo. Puede que la captura se haya guardado: espera mientras Captua lo comprueba." Captua mantiene bloqueados los controles mientras lo comprueba, y puede tardar varios minutos en hacerlo.
+3. Después, Captua muestra uno de estos tres mensajes:
+   - "La captura se guardó." Pasa la página y sigue capturando.
+   - "No se guardó ninguna captura. Revisa la cámara y vuelve a capturar." Revisa que la cámara esté encendida y conectada, y captura de nuevo las mismas páginas.
+   - "Captua no pudo comprobar si la captura se guardó.", y a continuación te dice qué revisar en el volumen. Revísalo antes de volver a capturar, para no saltarte páginas ni capturar dos veces las mismas.
+
+## Si Captua dice que el almacenamiento está casi lleno {#if-captua-says-the-storage-is-nearly-full}
+
+Captua siempre deja algo de espacio libre para seguir funcionando. Cuando solo queda ese espacio, no hace la captura y muestra: "Captua no hizo la captura: el almacenamiento está casi lleno y Captua necesita lo que queda para seguir funcionando; libera espacio en Configuración › Almacenamiento".
+
+1. Abre **Configuración › Almacenamiento**.
+2. En "Volúmenes con espacio por liberar", Captua muestra los volúmenes que ya tienen todos sus archivos verificados en la copia externa. Puedes quitarlos del equipo sin perderlos.
+3. Presiona "Liberar espacio" junto a un volumen. Empieza por el primero: Captua ordena los volúmenes de mayor a menor espacio por liberar.
+
+Si la lista está vacía, todavía no se puede liberar ningún volumen. Avísale a un administrador antes de seguir.
+
+Captua te avisa antes, en "Para atender" de **Resumen**, cuando el almacenamiento se está llenando, y te dice cuánto puedes liberar.
 
 ## Si la aplicación deja de responder {#if-the-application-freezes}
 

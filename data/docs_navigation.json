@@ -113,10 +113,22 @@
             "title": "Operators",
             "items": [
               {
-                "page": "/docs/operators/external-storage"
+                "page": "/docs/operators/starting-the-day"
+              },
+              {
+                "page": "/docs/operators/choosing-a-volume"
+              },
+              {
+                "page": "/docs/operators/capturing"
+              },
+              {
+                "page": "/docs/operators/retakes"
               },
               {
                 "page": "/docs/operators/card"
+              },
+              {
+                "page": "/docs/operators/external-storage"
               }
             ]
           }
@@ -218,10 +230,22 @@
             "title": "Operación",
             "items": [
               {
-                "page": "/docs/operators/external-storage"
+                "page": "/docs/operators/starting-the-day"
+              },
+              {
+                "page": "/docs/operators/choosing-a-volume"
+              },
+              {
+                "page": "/docs/operators/capturing"
+              },
+              {
+                "page": "/docs/operators/retakes"
               },
               {
                 "page": "/docs/operators/card"
+              },
+              {
+                "page": "/docs/operators/external-storage"
               }
             ]
           }

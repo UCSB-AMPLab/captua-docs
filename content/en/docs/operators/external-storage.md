@@ -93,7 +93,7 @@ will permanently erase its contents.
 ## Using external storage in the UI {#using-external-storage-in-the-ui}
 
 {{< callout type="note" >}}
-Only an administrator can do this. **Settings** does not appear in the sidebar for operators and reviewers.
+Only an administrator can do this. An operator sees **Storage** in Settings without the external drive's controls; a reviewer doesn't see that section.
 {{< /callout >}}
 
 Go to **Settings** (the gear icon in the sidebar). In the **Storage** section, click

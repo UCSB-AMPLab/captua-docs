@@ -18,7 +18,7 @@ A one-page guide for the people who operate the scanner. Print it and keep it ne
 
 To restart, click "Restart the scanner" in the same menu, then "Yes, restart". The screen goes dark for a moment. Don't unplug the power until the application appears again.
 
-If you are an administrator, you also have "Shut down" and "Restart" buttons in **Settings → Power**.
+If you are an administrator, you also have "Shut down" and "Restart" buttons in **Settings › Power**.
 
 **If the screen doesn't respond:** press the scanner's power button once. This shuts the scanner down safely. Wait for the screen to go dark before you unplug the power.
 
@@ -37,14 +37,13 @@ Use the left Ctrl and Alt keys; the right ones don't work for these shortcuts.
 
 ## Canon DSLR cameras: focusing at the start of the day {#canon-dslr-cameras-focusing-at-the-start-of-the-day}
 
-1. Set the lens switch to **AF** on both cameras and take the first capture. Both cameras focus on their own.
-2. Move the switch to **MF**, also **on both cameras**. Focus then holds for the rest of the day, because the distance between camera and document doesn't change.
+Captua checks the focus with you the first time you open the capture screen after you sign in. Follow the steps in [Check the focus, in Starting the day](/docs/operators/starting-the-day/#check-the-focus-canon-dslr-cameras).
 
 If you leave the switch on AF, each capture takes about 12 seconds longer and can hang. If that happens, the capture screen may show a warning in the "Camera Controls" panel. Before you start digitizing, look at each camera's lens and check that the switch is on **MF**. Captua tries to turn the flash off. Check that the flash is closed before you start.
 
 ## Sending a finished volume for review {#sending-a-finished-volume-for-review}
 
-1. Open the volume: **Projects →** your project **→** the volume. If your unit does not use projects, open **Volumes →** the volume.
+1. Open the volume: **Projects ›** your project **›** the volume. If your unit does not use projects, open **Volumes ›** the volume.
 2. Click "Send for review" in the top bar. If you already sent part of the volume, the button shows how many new records you are about to send (for example, "Send 3 new records"). If the button says how many retakes are left (for example, "2 retakes left"), you can't send yet: finish the retakes first, and then you can send the volume.
 3. Click "Send" to confirm.
 
@@ -53,7 +52,7 @@ From then on the records are under review and you can't move them to another vol
 ## If the cameras don't appear {#if-the-cameras-dont-appear}
 
 1. If a camera has switched itself off, half-press the shutter button to wake it, or plug its USB cable in again.
-2. Click "Reconnect cameras". It's in **Overview**, under "Test cameras", and on the capture screen, in the "Camera Controls" panel (open it with the gear icon).
+2. Click "Reconnect cameras". It's in **Overview**, under "Cameras", and on the capture screen, in the "Camera Controls" panel (open it with the gear icon).
 3. If they still don't appear, click "Log out" in the user menu (see above) and log in again.
 
 ## If a camera stops responding {#if-a-camera-stops-responding}
@@ -61,6 +60,29 @@ From then on the records are under review and you can't move them to another vol
 1. On Canon DSLRs, check that the lens switch is on **MF** (see above).
 2. Switch that camera off and on again, then click "Reconnect cameras".
 3. If nothing changes, restart the scanner from the user menu (see above).
+
+## If a capture takes too long {#if-a-capture-takes-too-long}
+
+Sometimes a camera takes a long time to answer. Don't press the capture key again and don't turn the page; Captua tells you what is happening.
+
+1. After about 10 seconds, Captua shows "The camera is taking longer than usual. Wait for Captua to finish this capture." Wait.
+2. If the camera still doesn't answer, Captua shows "The camera did not answer in time. The capture may have been saved: wait while Captua checks." Captua keeps the controls locked while it checks, which can take several minutes.
+3. Captua then shows one of three messages:
+   - "The capture was saved." Go on with the next page.
+   - "No capture was saved. Check the camera and capture again." Check that the camera is on and connected, then capture the same pages again.
+   - "Captua could not find out whether the capture was saved.", followed by what to check in the volume. Check it before you capture again, so you neither skip pages nor capture them twice.
+
+## If Captua says the storage is nearly full {#if-captua-says-the-storage-is-nearly-full}
+
+Captua always keeps some space free so it can keep working. When only that space is left, it refuses to capture: "Captua captured nothing: the storage is nearly full and Captua needs what is left to keep working; free space in Settings › Storage".
+
+1. Open **Settings › Storage**.
+2. Under "Volumes with space to free", Captua lists the volumes whose files are all verified in the offsite copy. Removing them from the unit doesn't lose them.
+3. Click "Free space" beside a volume, starting from the top: Captua lists first the volume with the most space to free.
+
+If the list is empty, no volume can be freed yet. Tell an administrator before you go on.
+
+**Overview** warns you earlier, under "Needs attention", when the storage is filling up, and says how much you can free.
 
 ## If the application freezes {#if-the-application-freezes}
 
