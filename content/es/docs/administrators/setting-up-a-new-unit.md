@@ -61,7 +61,7 @@ Durante la configuración inicial, Captua guarda el idioma y la cuenta y activa 
 - **Cámaras**, incluido el tipo de cámara
 - la tecla de captura
 
-En **Usuarios**, agrega a las demás personas que van a usar el equipo.
+En **Usuarios**, agrega a las demás personas que van a usar el equipo (consulta [Usuarios y roles](/guia/administracion/usuarios-y-roles/)).
 
 ## Si la configuración inicial se interrumpe {#interrupted}
 
