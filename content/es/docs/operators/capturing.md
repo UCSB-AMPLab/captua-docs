@@ -5,7 +5,7 @@ translationKey: "docs-operators-capturing"
 docs_section: "operators"
 ---
 
-La pantalla de captura muestra lo que ve cada cámara. Pasas la página, presionas la tecla de captura y Captua guarda una imagen de cada cámara.
+Captua muestra en la pantalla de captura lo que ve cada cámara. Pasas la página, presionas la tecla de captura y Captua guarda una imagen de cada cámara.
 
 ## Antes de la primera captura de un volumen {#before-the-first-capture-of-a-volume}
 
@@ -13,15 +13,15 @@ Al abrir la pantalla de captura, Captua puede pedirte hasta tres cosas. No puede
 
 - **Qué cámara fotografía cada página.** Si Captua no lo sabe, muestra las dos imágenes y pregunta "¿Cuál de las dos imágenes es la página impar/recto?". Elige esa imagen y presiona "Confirmar".
 - **La revisión del enfoque**, en un equipo con cámaras réflex Canon. Consulta [Iniciar la jornada](/guia/operacion/iniciar-la-jornada/).
-- **Las fotos de la tarjeta de color.** Si el equipo las pide, Captua muestra "Toma las fotos de la tarjeta de color". Pon la tarjeta de color bajo cada cámara, con la misma luz que usas para las páginas, y presiona "Tomar foto" en cada una. Si una foto no quedó bien, presiona "Tomar de nuevo"; luego presiona "Continuar". Captua las vuelve a pedir si alguien cambia la configuración de las cámaras después de las últimas fotos.
+- **Las fotos de la tarjeta de color.** Si el equipo está configurado para pedirlas, Captua muestra "Toma las fotos de la tarjeta de color". Pon la tarjeta de color bajo cada cámara, con la misma luz que usas para las páginas, y presiona "Tomar foto" en cada una. Si una foto no quedó bien, presiona "Tomar de nuevo"; luego presiona "Continuar". Captua las vuelve a pedir si alguien cambia la configuración de las cámaras después de las últimas fotos.
 
-Si no tienes tarjeta de color, presiona "Omitir" y luego "Omitir las fotos". Captua le pone al volumen una marca que indica que no tiene fotos de la tarjeta de color.
+Si no tienes tarjeta de color, presiona "Omitir" y luego "Omitir las fotos". Captua marca el volumen para indicar que no tiene fotos de la tarjeta de color.
 
 ## Una cámara o dos {#one-camera-or-two}
 
 En el panel "Controles de cámara", elige "Dos cámaras" para un volumen encuadernado que se fotografía por pares de páginas, o "Una cámara" para fotografiar una imagen a la vez. Captua abre cada volumen en el modo de su última captura, y un volumen nuevo, con dos cámaras.
 
-Con dos cámaras, la pantalla rotula cada imagen: "Cámara derecha · par/verso" y "Cámara izquierda · impar/recto".
+Con dos cámaras, Captua rotula cada imagen: "Cámara derecha · par/verso" y "Cámara izquierda · impar/recto".
 
 ## Hacer una captura {#taking-a-capture}
 

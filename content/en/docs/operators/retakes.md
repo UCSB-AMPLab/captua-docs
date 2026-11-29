@@ -9,9 +9,9 @@ Some page pairs have to be captured again, and some were never captured. Captua 
 
 ## What is in the list {#what-is-in-the-list}
 
-- **Rejected in review.** A reviewer or an administrator rejected the images. The row shows the reason, the reviewer's note, and who rejected it and when.
-- **"Opening not captured".** A whole page pair is missing from the volume. Someone marked it missing, or the request came from Fisqua.
-- **"Page not captured".** One page of a pair was never photographed. The row says which one, for example "The even/verso page was never photographed." You capture the whole pair again: a capture with both cameras replaces it.
+- **Rejected in review.** A reviewer or an administrator rejected the images. On the row Captua shows the reason, the reviewer's note, and who rejected it and when.
+- **"Opening not captured".** A whole page pair is missing from the volume. Someone marked it missing, or someone asked for it in Fisqua.
+- **"Page not captured".** One page of a pair was never photographed. On the row Captua shows which one, for example "The even/verso page was never photographed." You capture the whole pair again: Captua replaces it with a capture from both cameras.
 
 ## Capturing them {#capturing-them}
 

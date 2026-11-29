@@ -12,7 +12,7 @@ This page applies to a unit where reviewers work on the unit itself. On a unit i
 You can review the records an operator has sent for review. There are three places to find them.
 
 - **Overview.** Under "Digitizations in progress", choose "Board". Captua puts each volume in a stage: "Capturing", "To recapture", "In review" or "Approved". Under "In review" you see the volumes that have records to review. Click "Review" on a volume to open it.
-- **Volumes.** Choose "In review" under "Stage" and click a volume's row. On a unit that groups volumes by project, open **Projects**, then the project, and read each volume's stage there.
+- **Volumes.** Choose "In review" under "Stage" and click a volume's row. On a unit where the volumes are grouped by project, open **Projects**, then the project, and read each volume's stage there.
 - **Queue.** On each queue item you can read its volume's stage.
 
 Captua keeps a volume under "Capturing" until the operator has sent every record for review. You can still open that volume and review the records the operator has sent.

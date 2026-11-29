@@ -21,8 +21,8 @@ Captua keeps you signed in for eight hours, and renews the session each time you
 
 After you sign in, Captua opens **Overview**. Read two parts of it before you capture.
 
-- **Needs attention** lists what you have to deal with first: a camera Captua can't detect or can't capture with, storage that is nearly full, and page pairs waiting to be retaken.
-- **Cameras** shows each camera and whether it is connected.
+- Under **Needs attention** you see what you have to deal with first: a camera Captua can't detect or can't capture with, storage that is nearly full, and page pairs waiting to be retaken.
+- Under **Cameras** you see each camera and whether it is connected.
 
 If a camera is not detected, half-press its shutter button to wake it, or unplug its USB cable and plug it in again. Then click "Reconnect cameras". If a camera is connected but Captua can't capture with it, click "Check cameras" to see why.
 
