@@ -79,7 +79,7 @@ Verifica dos veces la ruta del dispositivo con `lsblk` antes de ejecutar `mkfs`.
 ## Usar almacenamiento externo desde la interfaz {#using-external-storage-in-the-ui}
 
 {{< callout type="note" >}}
-Solo un administrador puede seguir estos pasos. Quienes tienen el rol **Operario** o **Revisor** no ven **Configuración** en la barra lateral.
+Solo un administrador puede seguir estos pasos. Quien tiene el rol **Operario** ve la sección **Almacenamiento** en **Configuración**, pero sin los controles de la unidad externa; quien tiene el rol **Revisor** no ve esa sección.
 {{< /callout >}}
 
 Ve a **Configuración** (el ícono del engranaje en la barra lateral). En la sección **Almacenamiento**, presiona **Unidad de almacenamiento** (marcada como experimental) para desplegarla.
