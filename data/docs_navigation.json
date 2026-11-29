@@ -93,6 +93,7 @@
     "en": [
       "operators",
       "reviewers",
+      "administrators",
       "cameras",
       "deployment",
       "developers"
@@ -100,6 +101,7 @@
     "es": [
       "operators",
       "reviewers",
+      "administrators",
       "cameras",
       "deployment"
     ]
@@ -161,6 +163,22 @@
           }
         ],
         "page": "/docs/reviewers"
+      },
+      "administrators": {
+        "title": "Administrators",
+        "url": "/docs/administrators/",
+        "groups": [
+          {
+            "id": "main",
+            "title": "Administrators",
+            "items": [
+              {
+                "page": "/docs/administrators/setting-up-a-new-unit"
+              }
+            ]
+          }
+        ],
+        "page": "/docs/administrators"
       },
       "cameras": {
         "title": "Cameras",
@@ -303,6 +321,22 @@
           }
         ],
         "page": "/docs/reviewers"
+      },
+      "administrators": {
+        "title": "Administración",
+        "url": "/guia/administracion/",
+        "groups": [
+          {
+            "id": "main",
+            "title": "Administración",
+            "items": [
+              {
+                "page": "/docs/administrators/setting-up-a-new-unit"
+              }
+            ]
+          }
+        ],
+        "page": "/docs/administrators"
       },
       "cameras": {
         "title": "Cámaras",

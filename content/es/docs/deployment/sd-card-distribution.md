@@ -196,6 +196,8 @@ En la mayoría de los casos, solo necesita:
 2. Conectar la Pi a la red local por Ethernet o mediante una red Wi-Fi configurada antes de crear la imagen.
 3. Abrir `http://captua.local` desde cualquier navegador de la misma red.
 
+Captua muestra entonces la configuración inicial. Desde el navegador de otro dispositivo, Captua pide el token de arranque del equipo. Consulta [Configurar un equipo nuevo](/guia/administracion/configurar-un-equipo-nuevo/#where).
+
 {{< callout type="note" title="Configurar el Wi-Fi antes del envío" >}}
 Si el lugar de destino usa Wi-Fi en lugar de Ethernet, configura las credenciales de la red en la tarjeta SD **antes de enviarla**.
 

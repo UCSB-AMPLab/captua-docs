@@ -151,7 +151,7 @@ Open `http://localhost:8000/health` in your browser. The response is:
 
 In development mode, open `http://localhost:5173`. On a Pi, open `http://localhost` or `http://captua.local`. Nginx serves Captua on port 80 there, and nothing listens on 5173.
 
-The root address redirects to the welcome page, or to the dashboard if a user is already signed in. On the welcome page, choose **Get started in English**. On a new database, Captua then opens the setup page, where you create the administrator account. Otherwise it opens the login page.
+The root address redirects to the login page, or to the dashboard if a user is already signed in. On a new database, Captua goes on from the login page to the first-time set-up, where you choose the language and create the administrator account.
 
 ## Common issues {#common-issues}
 
