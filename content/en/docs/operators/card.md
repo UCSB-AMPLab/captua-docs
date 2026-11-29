@@ -49,6 +49,8 @@ If you leave the switch on AF, each capture takes about 12 seconds longer and ca
 
 From then on the records are under review and you can't move them to another volume. If you made a mistake, click "Withdraw from review", then "Withdraw" to confirm. This withdraws only the records not yet reviewed; approved and rejected records stay as they are.
 
+Once every record in the volume has been approved, you can export the volume from its page.
+
 ## If the cameras don't appear {#if-the-cameras-dont-appear}
 
 1. If a camera has switched itself off, half-press the shutter button to wake it, or plug its USB cable in again.

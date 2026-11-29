@@ -92,12 +92,14 @@
   "order": {
     "en": [
       "operators",
+      "reviewers",
       "cameras",
       "deployment",
       "developers"
     ],
     "es": [
       "operators",
+      "reviewers",
       "cameras",
       "deployment"
     ]
@@ -134,6 +136,31 @@
           }
         ],
         "page": "/docs/operators"
+      },
+      "reviewers": {
+        "title": "Reviewers",
+        "url": "/docs/reviewers/",
+        "groups": [
+          {
+            "id": "main",
+            "title": "Reviewers",
+            "items": [
+              {
+                "page": "/docs/reviewers/role"
+              },
+              {
+                "page": "/docs/reviewers/reviewing-a-volume"
+              },
+              {
+                "page": "/docs/reviewers/approving-and-rejecting"
+              },
+              {
+                "page": "/docs/reviewers/queue-finished"
+              }
+            ]
+          }
+        ],
+        "page": "/docs/reviewers"
       },
       "cameras": {
         "title": "Cameras",
@@ -251,6 +278,31 @@
           }
         ],
         "page": "/docs/operators"
+      },
+      "reviewers": {
+        "title": "Revisión",
+        "url": "/guia/revision/",
+        "groups": [
+          {
+            "id": "main",
+            "title": "Revisión",
+            "items": [
+              {
+                "page": "/docs/reviewers/role"
+              },
+              {
+                "page": "/docs/reviewers/reviewing-a-volume"
+              },
+              {
+                "page": "/docs/reviewers/approving-and-rejecting"
+              },
+              {
+                "page": "/docs/reviewers/queue-finished"
+              }
+            ]
+          }
+        ],
+        "page": "/docs/reviewers"
       },
       "cameras": {
         "title": "Cámaras",
