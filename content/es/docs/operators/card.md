@@ -49,6 +49,8 @@ Si dejas el interruptor en AF, cada captura tarda unos 12 segundos más y puede 
 
 Desde ese momento los registros quedan en revisión y no puedes moverlos a otro volumen. Si te equivocaste, presiona "Retirar de revisión" y, en la confirmación, "Retirar". Así retiras solo los registros que todavía están pendientes de revisión: los aprobados y los rechazados quedan como están.
 
+Cuando todos los registros del volumen estén aprobados, puedes exportarlo desde la página del volumen.
+
 ## Si las cámaras no aparecen {#if-the-cameras-dont-appear}
 
 1. Si una cámara se apagó sola, presiona el disparador hasta la mitad para activarla, o vuelve a conectar el cable USB.
