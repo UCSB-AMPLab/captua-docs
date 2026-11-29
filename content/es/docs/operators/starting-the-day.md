@@ -9,7 +9,7 @@ Lo que haces cada mañana antes de la primera captura: encender el equipo, inici
 
 ## Iniciar sesión {#sign-in}
 
-1. Enciende el equipo, las luces y las cámaras como lo indican sus instrucciones, y espera hasta que veas la pantalla de inicio de sesión.
+1. Enciende el equipo, las luces y las cámaras como se indica en sus instrucciones, y espera hasta que veas la pantalla de inicio de sesión.
 2. Escribe tu usuario y tu contraseña, y presiona "Iniciar sesión".
 3. Si es la primera vez que inicias sesión, elige el idioma. Captua te muestra la interfaz en ese idioma cada vez que entras, desde cualquier dispositivo. Puedes cambiarlo en **Configuración › Idioma**.
 
@@ -21,8 +21,8 @@ Captua mantiene tu sesión abierta durante ocho horas y la renueva cada vez que 
 
 Después de iniciar sesión, Captua abre la pantalla **Resumen**. Antes de capturar, revisa dos de sus secciones.
 
-- **Para atender** muestra lo que tienes que resolver primero: una cámara que Captua no detecta o con la que no puede capturar, el almacenamiento casi lleno y los pares de páginas por recapturar.
-- **Cámaras** muestra cada cámara y si está conectada.
+- En **Para atender** ves lo que tienes que resolver primero: una cámara que Captua no detecta o con la que no puede capturar, el almacenamiento casi lleno y los pares de páginas por recapturar.
+- En **Cámaras** ves cada cámara y si está conectada.
 
 Si Captua no detecta una cámara, presiona el disparador hasta la mitad para despertarla, o desconecta el cable USB y vuelve a conectarlo. Luego presiona "Reconectar cámaras". Si una cámara está conectada, pero Captua no puede capturar con ella, presiona "Revisar cámaras" para ver el motivo.
 
