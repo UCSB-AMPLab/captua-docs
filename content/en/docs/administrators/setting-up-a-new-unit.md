@@ -61,7 +61,7 @@ During the set-up, Captua stores the language and the account and turns on "Ask 
 - **Cameras**, including the kind of camera
 - the capture key
 
-Add the other people who will use the unit in **Users**.
+Add the other people who will use the unit in **Users** (see [Users and roles](/docs/administrators/users-and-roles/)).
 
 ## If the set-up is interrupted {#interrupted}
 
