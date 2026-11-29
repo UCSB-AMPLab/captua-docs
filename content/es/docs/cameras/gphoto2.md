@@ -40,19 +40,15 @@ gphoto2 --auto-detect  # Deben aparecer ambas cámaras
 
 Si falta una cámara, vuelve a conectar ambos extremos del cable, apaga la cámara y vuelve a encenderla. Revisa `dmesg | tail`: un `error -71` repetido indica un cable defectuoso o un conector mal ajustado; si una cámara encendida no produce ninguna señal, el cable podría servir solo para cargar.
 
-## Seleccionar el backend gPhoto2 {#select-the-gphoto2-backend}
+## Indicarle a Captua qué cámaras tiene el equipo {#select-the-gphoto2-backend}
 
-La configuración predeterminada del backend es `CAMERA_BACKEND=picamera2`, que solo busca los sensores conectados a la Pi por cable plano, y la instalación del equipo no cambia esa elección. Con esa configuración, la interfaz no muestra ninguna cámara réflex aunque `gphoto2 --auto-detect` detecte las dos. Comprueba que el archivo `.env` del equipo, en la raíz del proyecto, incluya:
+A partir de la versión 0.3.0, Captua decide qué tipo de cámara usar cada vez que se inicia: el tipo que un administrador eligió en **Configuración › Cámaras**; si nadie eligió uno, el valor de `CAMERA_BACKEND` en `.env`; si no está definido, el tipo de las cámaras conectadas en ese momento, y, si no, el tipo que usó la última vez que se inició.
 
-```
-CAMERA_BACKEND=gphoto2
-```
+Para usar cámaras réflex Canon, conéctalas e inicia sesión como administrador. Abre **Configuración › Cámaras** y, en "Tipo de cámara", elige "Cámaras DSLR de Canon" o "Según las cámaras conectadas". Si Captua pregunta "¿Reiniciar Captua?", presiona "Reiniciar Captua".
 
-Luego reinicia el servicio del backend para aplicar el cambio:
+Si no ves las cámaras en Captua aunque `gphoto2 --auto-detect` muestre las dos, comprueba que el archivo `.env` no tenga una línea `CAMERA_BACKEND` para otro tipo de cámara, y que el tipo elegido en **Configuración › Cámaras** sea el de las cámaras conectadas.
 
-```bash
-sudo systemctl restart dtk
-```
+En un equipo con una versión de Captua anterior a la 0.3.0, asegúrate de que el archivo `.env` incluya `CAMERA_BACKEND=gphoto2` y reinicia el servicio con `sudo systemctl restart dtk`.
 
 ## Canon EOS Rebel T7 {#canon-eos-rebel-t7}
 
