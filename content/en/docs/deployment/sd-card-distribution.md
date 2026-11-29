@@ -196,6 +196,8 @@ Nothing, in most cases. They:
 2. Connect the Pi to their local network (Ethernet or Wi-Fi configured before imaging).
 3. Open `http://captua.local` from any browser on the same network.
 
+Captua then shows the first-time set-up. From a browser on another device, Captua asks for the unit's bootstrap token. See [Setting up a new unit](/docs/administrators/setting-up-a-new-unit/#where).
+
 {{< callout type="note" title="Wi-Fi pre-configuration" >}}
 If the destination uses Wi-Fi (not Ethernet), configure the network credentials on the SD card **before** shipping.
 
