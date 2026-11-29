@@ -26,27 +26,22 @@ The appliance takes the picture over the USB cable: the image is sent straight d
 Whether streamed capture works on these bodies is not yet known. That test is on the bench-test list. Until it has been done, treat capture on the A2500 as unproven, and do not plan a digitization session around it.
 {{< /callout >}}
 
-## Selecting the CHDK backend {#selecting-the-chdk-backend}
+## Telling Captua which cameras the unit has {#selecting-the-chdk-backend}
 
-This page applies from Captua 0.1.0-beta onward; an appliance still on an earlier release has neither the CHDK backend code nor its `pychdk` dependency, so `CAMERA_BACKEND=chdk` cannot work there yet.
+This page applies from Captua 0.1.0-beta onward; an appliance still on an earlier release has neither the CHDK backend code nor its `pychdk` dependency.
 
-{{< callout type="warning" appearance="simple" >}}
-The appliance only talks to these cameras as CHDK bodies if it is told to. The backend defaults to a different camera system entirely, and nothing in the appliance's setup changes that on its own — you can prepare both cards perfectly and connect two working cameras and still see nothing, because the appliance is listening for a different kind of camera altogether.
-{{< /callout >}}
+From Captua 0.3.0, you don't set the kind of camera in a file. Each time Captua starts, it decides which kind of camera to use, in this order:
 
-Before connecting any CHDK camera, confirm the appliance's `.env` file (at the project root) has:
+1. the kind an administrator chose in **Settings › Cameras**;
+2. the value of `CAMERA_BACKEND` in the `.env` file at the project root, if the file sets it;
+3. the kind of the cameras connected at that moment, if they are all of one kind;
+4. the kind Captua used the last time it started.
 
-```
-CAMERA_BACKEND=chdk
-```
+To use CHDK cameras, connect them and sign in as an administrator. Open **Settings › Cameras** and, under "Kind of camera", choose "Canon A2500 cameras (CHDK)". You can also choose "By the cameras that are connected": at each start, Captua then uses the kind of the cameras connected at that moment. If Captua asks "Restart Captua?", click "Restart Captua"; no one can capture for about a minute.
 
-and then restart the backend service so it takes effect:
+If `.env` still has a `CAMERA_BACKEND` line for another kind of camera and nobody has chosen a kind in Settings, Captua uses the file's value. Choose the kind in Settings, or remove the line.
 
-```bash
-sudo systemctl restart dtk
-```
-
-If you did not provision this appliance yourself, check with whoever did — it may already be set this way, or it may be running a different backend for a different pair of cameras.
+On a unit that runs 0.1.0-beta or 0.2.0, make sure the `.env` file has `CAMERA_BACKEND=chdk` and restart the service with `sudo systemctl restart dtk`.
 
 ## Preparing an SD card {#preparing-an-sd-card}
 

@@ -41,19 +41,15 @@ gphoto2 --auto-detect  # expect both cameras listed
 
 If a camera is missing: reseat both cable ends, power-cycle the camera body, and check `dmesg | tail` — repeated `error -71` messages point to a bad cable or a poorly seated plug; total silence with a powered-on camera points to a charge-only cable.
 
-## Select the gPhoto2 backend {#select-the-gphoto2-backend}
+## Telling Captua which cameras the unit has {#select-the-gphoto2-backend}
 
-The backend defaults to `CAMERA_BACKEND=picamera2`, which looks only for the Pi's own ribbon-cable sensors, and the appliance's setup does not change that. With the default, the interface shows no DSLR cameras even when `gphoto2 --auto-detect` lists both. Confirm that the appliance's `.env` file (at the project root) has:
+From version 0.3.0, Captua decides which kind of camera to use each time it starts: the kind an administrator chose in **Settings › Cameras**; if nobody chose one, the value of `CAMERA_BACKEND` in `.env`; if that is not set, the kind of the cameras connected at that moment; and otherwise the kind it used the last time it started.
 
-```
-CAMERA_BACKEND=gphoto2
-```
+To use Canon DSLR cameras, connect them and sign in as an administrator. Open **Settings › Cameras** and, under "Kind of camera", choose "Canon DSLR cameras", or "By the cameras that are connected". If Captua asks "Restart Captua?", click "Restart Captua".
 
-and then restart the backend service so it takes effect:
+If you don't see the cameras in Captua although `gphoto2 --auto-detect` lists both, check that the `.env` file has no `CAMERA_BACKEND` line for another kind of camera, and that the kind chosen in **Settings › Cameras** is the one connected.
 
-```bash
-sudo systemctl restart dtk
-```
+On a unit that runs a release before 0.3.0, make sure the `.env` file has `CAMERA_BACKEND=gphoto2` and restart the service with `sudo systemctl restart dtk`.
 
 ## Canon EOS Rebel T7 {#canon-eos-rebel-t7}
 
