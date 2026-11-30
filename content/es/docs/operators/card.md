@@ -88,6 +88,6 @@ Captua te avisa antes, en "Para atender" de **Resumen**, cuando queda poco espac
 
 ## Si la aplicación deja de responder {#if-the-application-freezes}
 
-Presiona **Ctrl+Alt+F2**, escribe `sudo systemctl restart dtk` y presiona Enter. **Durante el reinicio no ves ningún mensaje: es normal.** Espera hasta que puedas volver a escribir en la terminal (puede pasar un minuto o más) y vuelve a la aplicación con **Ctrl+Alt+F1**.
+Presiona **Ctrl+Alt+F2**, escribe `sudo systemctl restart captua` y presiona Enter. **Durante el reinicio no ves ningún mensaje: es normal.** Espera hasta que puedas volver a escribir en la terminal (puede pasar un minuto o más) y vuelve a la aplicación con **Ctrl+Alt+F1**.
 
-Si en la terminal ves el aviso de que `dtk.service` falló, o si la aplicación sigue sin responder, apaga el equipo con el botón de encendido (ver arriba) y vuelve a encenderlo.
+Si en la terminal ves el aviso de que `captua.service` falló, o si la aplicación sigue sin responder, apaga el equipo con el botón de encendido (ver arriba) y vuelve a encenderlo.

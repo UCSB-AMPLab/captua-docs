@@ -24,7 +24,7 @@ The browser calls the API at `/api` on the page's own origin, and Nginx on port 
 
 ### 0. Install Captua on the master card {#install-captua-on-the-master-card}
 
-Flash **Raspberry Pi OS (Legacy, 64-bit) Lite**, Debian 12 "Bookworm": it is the system Captua is tested on. Raspberry Pi Imager's plain "Raspberry Pi OS Lite (64-bit)" entry now installs Debian 13 "Trixie", which Captua has not been validated against. In Imager's customisation options, set the username to `pi`: `scripts/dtk.service` runs the service as `pi` from `/home/pi/dtk`, and the kiosk installer expects the same user. Set up the network and SSH there as well (see [What the Recipient Needs to Do](#what-the-recipient-needs-to-do)).
+Flash **Raspberry Pi OS (Legacy, 64-bit) Lite**, Debian 12 "Bookworm": it is the system Captua is tested on. Raspberry Pi Imager's plain "Raspberry Pi OS Lite (64-bit)" entry now installs Debian 13 "Trixie", which Captua has not been validated against. In Imager's customisation options, set the username to `pi`: `scripts/captua.service` runs the service as `pi` from `/home/pi/captua`, and the kiosk installer expects the same user. Set up the network and SSH there as well (see [What the Recipient Needs to Do](#what-the-recipient-needs-to-do)).
 
 Then, on the Pi, as `pi`, with an internet connection:
 
@@ -39,11 +39,11 @@ Log out and back in, so that the `pi` account is in the `docker` group, then con
 ```bash
 curl -fsSL https://pixi.sh/install.sh | PIXI_VERSION=v0.73.0 bash
 git config --global url."https://github.com/".insteadOf "git@github.com:"
-git clone --recurse-submodules https://github.com/UCSB-AMPLab/digitization-toolkit-software.git ~/dtk
-cd ~/dtk
+git clone --recurse-submodules https://github.com/UCSB-AMPLab/captua.git ~/captua
+cd ~/captua
 sudo ./scripts/setup.sh
 sudo ./scripts/install-service.sh
-sudo systemctl start dtk
+sudo systemctl start captua
 curl http://localhost:8000/health   # {"status":"ok"}
 curl -I http://localhost            # HTTP 200, the interface through nginx
 sudo ./scripts/installkb.sh
@@ -53,7 +53,7 @@ sudo ./scripts/install-kiosk-service.sh
 - The `git config` line comes before the clone because `.gitmodules` registers the submodules over SSH (`git@github.com:`), and the Pi has no GitHub key: the line makes git fetch them over HTTPS. The repositories are public, so the clone needs no token.
 - pixi is pinned to the version in `PIXI_VERSION` in `scripts/setup.sh`: older versions cannot read the committed `pixi.lock`.
 - `setup.sh` creates `.env` from `.env.example`, builds the frontend image, installs the backend environment, names the unit (step 1), and applies the database migrations. It needs the internet; the card does not need it afterwards.
-- `install-service.sh` installs and enables `dtk.service` and `dtk-secrets.service`, but does not start `dtk`; `systemctl start` does, and the two `curl` lines check that the backend and the interface answer.
+- `install-service.sh` installs and enables `captua.service` and `captua-secrets.service`, but does not start `captua`; `systemctl start` does, and the two `curl` lines check that the backend and the interface answer.
 - `installkb.sh` and `install-kiosk-service.sh` set up the kiosk: the full-screen browser on the display attached to the Pi.
 
 ### 1. Name the unit {#name-the-unit}
@@ -73,7 +73,7 @@ Verify:
 ```bash
 hostname
 # captua
-grep -E '^(HOST_IP|CORS_ORIGINS)=' /home/pi/dtk/.env
+grep -E '^(HOST_IP|CORS_ORIGINS)=' /home/pi/captua/.env
 ```
 
 ### 2. Confirm Avahi is running {#confirm-avahi-is-running}
@@ -109,7 +109,7 @@ Identify the card with `lsblk` and unmount any mounted partitions on it. Then cr
 
 ```bash
 lsblk
-sudo dd if=/dev/sdX of=dtk-master.img bs=4M status=progress
+sudo dd if=/dev/sdX of=captua-master.img bs=4M status=progress
 ```
 
 **macOS**
@@ -119,7 +119,7 @@ Identify the card with `diskutil list`, unmount its volumes, and create the imag
 ```bash
 diskutil list
 diskutil unmountDisk /dev/diskN
-sudo dd if=/dev/diskN of=dtk-master.img bs=4m
+sudo dd if=/dev/diskN of=captua-master.img bs=4m
 ```
 
 Once `dd` finishes successfully, eject the card:
@@ -130,7 +130,7 @@ diskutil eject /dev/diskN
 
 **Windows**
 
-Use [Win32 Disk Imager](https://sourceforge.net/projects/win32diskimager/). Select the card's device, enter `dtk-master.img` as the destination file, and click **Read**. Check that you selected the correct card.
+Use [Win32 Disk Imager](https://sourceforge.net/projects/win32diskimager/). Select the card's device, enter `captua-master.img` as the destination file, and click **Read**. Check that you selected the correct card.
 
 {{< callout type="tip" title="Shrink the image before compressing it" >}}
 Tools such as [PiShrink](https://github.com/Drewsif/PiShrink) can shrink the `.img` file by removing unused filesystem space from the image. If you want to do this, work on the uncompressed image.
@@ -139,13 +139,13 @@ Tools such as [PiShrink](https://github.com/Drewsif/PiShrink) can shrink the `.i
 After creating the image and, if applicable, shrinking it, compress it:
 
 ```bash
-gzip dtk-master.img
+gzip captua-master.img
 ```
 
-The result is `dtk-master.img.gz`. On Windows, you can use a compression tool that supports gzip.
+The result is `captua-master.img.gz`. On Windows, you can use a compression tool that supports gzip.
 
 {{< callout type="note" title="Secrets are per-unit — imaging is safe at any point" >}}
-`SECRET_KEY`, `DATABASE_PASSWORD`, and `BOOTSTRAP_TOKEN` (the token for creating the first account) are regenerated automatically on each physical unit by `dtk-secrets.service` (installed by `install-service.sh`). It records the Pi's hardware serial in `/var/lib/dtk/secrets-provenance`; when a flashed clone boots on a different Pi, the serial mismatch triggers fresh secrets before the backend starts — including rotating the Postgres password inside the cloned data directory. You do **not** need to scrub secrets from the master image, and test-booting the master before imaging is fine.
+`SECRET_KEY`, `DATABASE_PASSWORD`, and `BOOTSTRAP_TOKEN` (the token for creating the first account) are regenerated automatically on each physical unit by `captua-secrets.service` (installed by `install-service.sh`). It records the Pi's hardware serial in `/var/lib/captua/secrets-provenance`; when a flashed clone boots on a different Pi, the serial mismatch triggers fresh secrets before the backend starts — including rotating the Postgres password inside the cloned data directory. You do **not** need to scrub secrets from the master image, and test-booting the master before imaging is fine.
 {{< /callout >}}
 
 {{< callout type="warning" title="Never add a credential to `.env` by hand" >}}
@@ -167,7 +167,7 @@ Before imaging a master card, diff `.env` against `.env.example`: it should carr
 {{< callout type="warning" title="Provision the offsite copy and accounts on each unit, not on the master" >}}
 Everything else on the card is copied into every clone as well, and the per-unit generation does not change it:
 
-- `/var/lib/dtk/offsite.env` and `/var/lib/dtk/rclone.conf`, which `provision-rclone.sh` writes when it is given a unit's offsite key or Fisqua token. `setup.sh` already runs it without key material; give it none on the master, and provision each unit's offsite copy after flashing, as in [Updating a Unit, step 4](/docs/deployment/updating-a-unit/#provision-the-offsite-copy-without-restarting).
+- `/var/lib/captua/offsite.env` and `/var/lib/captua/rclone.conf`, which `provision-rclone.sh` writes when it is given a unit's offsite key or Fisqua token. `setup.sh` already runs it without key material; give it none on the master, and provision each unit's offsite copy after flashing, as in [Updating a Unit, step 4](/docs/deployment/updating-a-unit/#provision-the-offsite-copy-without-restarting).
 - The database, with every account created during a test boot. Create no accounts on the master.
 
 From the release after 0.2.0, a card that has been started before its offsite copy is provisioned is in "Scanner only" mode, and so is every clone of it. Set the mode on each unit once its offsite copy is provisioned ([Updating a Unit, 6.2a](/docs/deployment/updating-a-unit/#set-the-units-mode)).
@@ -180,11 +180,11 @@ From the release after 0.2.0, a card that has been started before its offsite co
 On Linux, write the image to a new SD card. Check that `/dev/sdX` is the destination card: **this step erases its contents**. Unmount any mounted partitions on the destination card.
 
 ```bash
-gzip -dc dtk-master.img.gz | sudo dd of=/dev/sdX bs=4M status=progress
+gzip -dc captua-master.img.gz | sudo dd of=/dev/sdX bs=4M status=progress
 sync
 ```
 
-On macOS and Windows, or as an alternative on Linux, open Raspberry Pi Imager, choose the option to use a local image, and select `dtk-master.img.gz`. Select the destination card and write the image.
+On macOS and Windows, or as an alternative on Linux, open Raspberry Pi Imager, choose the option to use a local image, and select `captua-master.img.gz`. Select the destination card and write the image.
 
 ---
 
@@ -232,6 +232,6 @@ The browser calls the API on the page's own origin, so the production stack has 
 mDNS hostnames must be unique per network. Name the second unit at setup with `CAPTUA_HOSTNAME=captua-2` (step 1). On a unit already set up, run the same script by hand:
 
 ```bash
-sudo /home/pi/dtk/scripts/provision-hostname.sh --name captua-2
-sudo systemctl restart dtk
+sudo /home/pi/captua/scripts/provision-hostname.sh --name captua-2
+sudo systemctl restart captua
 ```

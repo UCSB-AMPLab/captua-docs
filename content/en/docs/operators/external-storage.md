@@ -20,8 +20,9 @@ external drive as your **only** copy of digitized material — always keep a bac
 
 ## How it works {#how-it-works}
 
-While an external drive is **active**, Captua saves every new capture to a `dtk-projects/` folder
-on that drive. This includes new captures for volumes you started on the internal card, so the
+While an external drive is **active**, Captua saves every new capture to a projects folder on that
+drive: on a drive with no projects folder Captua creates `captua-projects`; a drive that already has
+a `dtk-projects` folder keeps it and Captua goes on using it. This includes new captures for volumes you started on the internal card, so the
 images of such a volume end up on two disks. Images captured earlier stay where they are and
 remain readable. To keep each volume on one disk, activate the drive or restore internal storage
 between volumes, not while a volume is in progress. Only one external location can be active at a
@@ -117,7 +118,7 @@ button.
 
 Click **Activate** next to the mounted partition. Captua:
 
-1. Creates a `dtk-projects/` directory on the drive (if it does not exist)
+1. Creates a `captua-projects/` directory on the drive if the drive has no projects folder; on a drive that already has a `dtk-projects` folder, Captua keeps that folder and goes on using it
 2. Sets that directory as the active projects location
 3. Shows a green **active** badge on the device row, **✓ In use** in place of the **Activate** button, and a banner confirming the active path
 

@@ -103,7 +103,7 @@ This command:
 
 ### Option 2: Raspberry Pi mode (with cameras) {#option-2-raspberry-pi-mode-with-cameras}
 
-On a unit provisioned with `scripts/setup.sh`, the systemd service `dtk.service` runs the stack through `scripts/start.sh`. Do not start a second copy by hand. Stop the service first (`sudo systemctl stop dtk`) if you need to run the backend yourself.
+On a unit provisioned with `scripts/setup.sh`, the systemd service `captua.service` runs the stack through `scripts/start.sh`. Do not start a second copy by hand. Stop the service first (`sudo systemctl stop captua`) if you need to run the backend yourself.
 
 `scripts/setup.sh` prepares a unit: it creates `.env` if it is missing, installs pixi v0.73.0 if no pixi is installed (the committed `pixi.lock` needs a pixi that reads lock-file format v7), installs the backend environment, links the system camera libraries, builds python-gphoto2 against the system libgphoto2, and applies the database migrations. On an unprovisioned Pi, run `scripts/setup.sh`, or do the backend steps by hand:
 

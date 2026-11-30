@@ -10,9 +10,9 @@ source: docs/developers/updating_a_unit.qmd
 
 Esta guía está dirigida a quien administra un equipo. Explica cómo actualizar a la versión actual un equipo que tiene una versión anterior a 0.1.0-beta, con los pasos que solo debes hacer una vez, en el orden necesario. Escribimos estos pasos para la actualización a 0.1.0-beta; por eso la guía la llama "la instalación de 0.1.0-beta". Sirven para cualquier equipo con una versión anterior a 0.1.0-beta, sea cual sea la versión que tenga `main`. Al final encontrarás una versión breve para un equipo nuevo.
 
-Los comandos suponen una instalación con la configuración que incluye `scripts/dtk.service`: el repositorio está en `/home/pi/dtk` y el servicio usa la cuenta `pi`. Ejecútalos por SSH como `pi`.
+Los comandos suponen una instalación con la configuración que incluye `scripts/captua.service`: el repositorio está en `/home/pi/captua` (`/home/pi/dtk` en versiones anteriores a 0.3.3) y el servicio usa la cuenta `pi`. Ejecútalos por SSH como `pi`.
 
-En esta guía, las variables de configuración se llaman `CAPTUA_<X>`. Captua también lee los nombres anteriores, `DTK_<X>`. En los archivos del equipo (`.env` y `/var/lib/dtk/offsite.env`), las variables mantienen los nombres `DTK_`, porque una reversión puede devolver el equipo a un código que solo lee esos nombres. Si una variable está definida con los dos nombres, Captua usa la de `CAPTUA_`.
+En esta guía, las variables de configuración se llaman `CAPTUA_<X>`. Captua también lee los nombres anteriores, `DTK_<X>`. Desde 0.3.3, las variables de los archivos del equipo (`.env` y `/var/lib/captua/offsite.env`) llevan los nombres `CAPTUA_`. Si una variable está definida con los dos nombres, Captua usa la de `CAPTUA_`.
 
 ---
 
@@ -21,9 +21,9 @@ En esta guía, las variables de configuración se llaman `CAPTUA_<X>`. Captua ta
 ### 1.1 Anotar la revisión actual {#note-the-current-revision}
 
 ```bash
-git -C /home/pi/dtk rev-parse HEAD
-git -C /home/pi/dtk submodule status
-sudo cat /var/lib/dtk/backups/last-deployed-SHA
+git -C /home/pi/captua rev-parse HEAD
+git -C /home/pi/captua submodule status
+sudo cat /var/lib/captua/backups/last-deployed-SHA
 ```
 
 `update.sh` registra como destino para la reversión el commit indicado en `last-deployed-SHA` y vuelve a él si la actualización falla. Con `--no-pull`, que usa la instalación de 0.1.0-beta (2.1), el script no inicia ni modifica nada si ese archivo no existe, está vacío o indica un commit que no está en el repositorio local. El repositorio ya contiene el código nuevo y no puede sustituir ese registro. En ese caso, antes del paso 2.1, escribe el commit que imprimió el primer comando:
@@ -32,26 +32,26 @@ sudo cat /var/lib/dtk/backups/last-deployed-SHA
 echo <commit> | sudo tee /var/lib/dtk/backups/last-deployed-SHA
 ```
 
-El directorio `/var/lib/dtk/backups/` es exclusivo de `root`, con permisos 0700. Necesitas `sudo` para leer su contenido.
+El directorio `/var/lib/captua/backups/` es exclusivo de `root`, con permisos 0700. Necesitas `sudo` para leer su contenido.
 
 ### 1.2 Comprobar el espacio libre {#check-free-space}
 
 ```bash
-df -h / /var/lib/dtk
+df -h / /var/lib/captua
 ```
 
-`update.sh` vuelve a compilar la imagen del frontend, reinstala el entorno del backend y guarda una copia comprimida de la base de datos en `/var/lib/dtk/backups/`. Conserva las cinco copias más recientes y elimina las anteriores.
+`update.sh` vuelve a compilar la imagen del frontend, reinstala el entorno del backend y guarda una copia comprimida de la base de datos en `/var/lib/captua/backups/`. Conserva las cinco copias más recientes y elimina las anteriores.
 
 ### 1.3 La copia de seguridad de la base de datos {#the-database-backup}
 
-No necesitas crear una copia manualmente. `update.sh` genera dos copias con `pg_dump` en `/var/lib/dtk/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz`. La primera es una prueba mientras el equipo todavía presta servicio: comprueba `pg_dump` y el espacio libre antes de interrumpir el funcionamiento.
+No necesitas crear una copia manualmente. `update.sh` genera dos copias con `pg_dump` en `/var/lib/captua/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz`. La primera es una prueba mientras el equipo todavía presta servicio: comprueba `pg_dump` y el espacio libre antes de interrumpir el funcionamiento.
 
 El script genera la segunda después de detener el backend, de modo que incluya todos los datos guardados antes de la detención. Cuando verifica la segunda copia, elimina la de prueba. El script rechaza cualquier copia de menos de 100 bytes.
 
 Las copias contienen los hashes de contraseña de todas las cuentas, así que el script las escribe con permisos 0600 en un directorio exclusivo de `root`. Para ver las copias que ya tiene el equipo:
 
 ```bash
-sudo ls -lt /var/lib/dtk/backups/
+sudo ls -lt /var/lib/captua/backups/
 ```
 
 ### 1.4 Detener cualquier temporizador provisional de carga {#stop-any-interim-upload-timer}
@@ -152,13 +152,13 @@ git -C /home/pi/dtk submodule foreach --quiet --recursive 'git ls-files -v | gre
 
 ### 2.2 Ejecutar `update.sh` fuera de la sesión SSH {#run-update.sh-outside-the-ssh-session}
 
-Comprueba que nadie capture imágenes mientras `update.sh` esté en ejecución: el script detiene el servicio durante el proceso. Solo puede haber una actualización o reversión en curso. Ambos scripts toman el bloqueo `/run/dtk-update.lock` y rechazan una segunda ejecución, indicando el identificador del proceso que tiene el bloqueo.
+Comprueba que nadie capture imágenes mientras `update.sh` esté en ejecución: el script detiene el servicio durante el proceso. Solo puede haber una actualización o reversión en curso. Ambos scripts toman los bloqueos `/run/dtk-update.lock` y `/run/captua-update.lock`, y rechazan una segunda ejecución: el mensaje indica el identificador del proceso que tiene el bloqueo.
 
 ```bash
-sudo systemd-run --unit=dtk-deploy --collect /home/pi/dtk/scripts/update.sh --yes --no-pull
+sudo systemd-run --unit=captua-deploy --collect /home/pi/dtk/scripts/update.sh --yes --no-pull
 ```
 
-`--no-pull` indica que descargaste el código manualmente. La actualización todavía necesita acceso a apt para instalar `avahi-utils` y cambiar el nombre del equipo (2.6). Si el equipo no tiene ninguna conexión de red, añade `--offline`; el cambio de nombre quedará pendiente.
+`--no-pull` indica que descargaste el código manualmente. La actualización todavía necesita acceso a apt para instalar `avahi-utils` y cambiar el nombre del equipo (2.6). Si el equipo no tiene ninguna conexión de red, añade `--offline`; el cambio de nombre quedará pendiente. La actualización a 0.3.3 es la excepción: necesita conexión a internet y no admite `--offline` (2.7).
 
 Nunca ejecutes `update.sh` directamente dentro de una sesión SSH. Si pierdes la conexión, el shell envía SIGHUP al script y lo interrumpe a mitad del proceso. Con `systemd-run`, el script funciona en una unidad transitoria propia y continúa aunque pierdas la conexión.
 
@@ -179,7 +179,7 @@ Todos los rechazos incluyen `Nothing has been changed.` El script muestra sus co
 
 **Actualizaciones posteriores, desde 0.1.x**
 
-Una vez instalado 0.1.0-beta, el disco ya contiene el script nuevo. Entonces puedes usar el procedimiento habitual: `sudo systemd-run --unit=dtk-deploy --collect /home/pi/dtk/scripts/update.sh --yes`.
+Una vez instalado 0.1.0-beta, el disco ya contiene el script nuevo. Entonces puedes usar el procedimiento habitual: `sudo systemd-run --unit=captua-deploy --collect /home/pi/captua/scripts/update.sh --yes`.
 
 El script descarga `main` y la actualiza mediante un avance directo (fast-forward). Esto solo vale mientras el repositorio tenga 0.1.0-beta o una versión posterior. Si vuelves a una versión anterior a 0.1.0-beta, el disco vuelve a contener el script antiguo y la siguiente actualización debe seguir el paso 2.1: descarga y selecciona el código manualmente, y después ejecuta el nuevo `update.sh` con `--no-pull` (8.4).
 
@@ -188,31 +188,33 @@ El script descarga `main` y la actualiza mediante un avance directo (fast-forwar
 En este orden:
 
 1. Registra la versión en ejecución: el último commit desplegado, la imagen del frontend, que conserva con una etiqueta `pre-update-<timestamp>`, y el archivo `pixi.lock` del backend. Si la actualización falla, restaura esos componentes.
-2. Solo cuando no usas `--no-pull`, en actualizaciones posteriores: descarga la rama remota de seguimiento, actualiza la rama local mediante un avance directo y sincroniza los submódulos. Rechaza una rama que no admita ese avance directo. Antes de restablecer archivos versionados con cambios locales, guarda una copia en `/var/lib/dtk/local-mods-<timestamp>/`. Nunca elimina archivos sin seguimiento.
+2. Solo cuando no usas `--no-pull`, en actualizaciones posteriores: descarga la rama remota de seguimiento, actualiza la rama local mediante un avance directo y sincroniza los submódulos. Rechaza una rama que no admita ese avance directo. Antes de restablecer archivos versionados con cambios locales, guarda una copia en `/var/lib/captua/local-mods-<timestamp>/`. Nunca elimina archivos sin seguimiento.
 3. Vuelve a compilar la imagen del frontend y ejecuta `pixi install --locked` para el backend. Los contenedores y el backend siguen funcionando, aunque el disco ya contiene el código y el entorno de pixi nuevos.
 4. Ejecuta `provision-chdk-usb.sh`, `provision-rclone.sh --advisory` y `provision-hostname.sh --prepare --advisory`. El segundo instala la versión fijada de rclone si hace falta y conserva lo que ya registra `offsite.env`. Con `--advisory` nunca escribe una clave de lectura. El tercero instala lo necesario para cambiar el nombre del equipo (2.6).
-5. Genera la copia de prueba de la base de datos mientras el equipo presta servicio (1.3) y registra el destino de reversión en `/var/lib/dtk/backups/pre-update-SHA`.
-6. Detiene `dtk`, comprueba que no quede ningún proceso del backend y cambia el nombre de un equipo `digitool` a `captua` (2.6).
+5. Genera la copia de prueba de la base de datos mientras el equipo presta servicio (1.3) y registra el destino de reversión en `/var/lib/captua/backups/pre-update-SHA`.
+6. Detiene `captua`, comprueba que no quede ningún proceso del backend y cambia el nombre de un equipo `digitool` a `captua` (2.6).
 7. Inicia solo la base de datos y genera la copia con el backend detenido.
 8. Escribe el registro sin resolver (7.3), aplica las migraciones con `pixi run db-upgrade` y detiene la base de datos.
-9. Inicia `dtk` y espera hasta 300 segundos a que el backend responda a `/health`.
+9. Inicia `captua` y espera hasta 300 segundos a que el backend responda a `/health`.
 10. Escribe el commit nuevo en `last-deployed-SHA`, elimina el registro sin resolver y vuelve a iniciar el quiosco (2.6).
+
+En un equipo que todavía tiene los nombres provisionales, la actualización a 0.3.3 primero cambia sus nombres a `captua` (2.7), en cuanto el disco contiene el código nuevo y antes de los demás pasos.
 
 El paso 7 explica qué hace `update.sh` si alguno de estos pasos falla.
 
 ### 2.4 Seguir el progreso {#follow-it}
 
 ```bash
-journalctl -u dtk-deploy -f
+journalctl -u captua-deploy -f
 ```
 
-El script ha terminado cuando imprime `Update complete!` o uno de sus mensajes de error. Con `--collect`, systemd elimina la unidad transitoria al terminar el script; aun así, `journalctl -u dtk-deploy` permite leer su registro.
+El script ha terminado cuando imprime `Update complete!` o uno de sus mensajes de error. Con `--collect`, systemd elimina la unidad transitoria al terminar el script; aun así, `journalctl -u captua-deploy` permite leer su registro.
 
 El script solo imprime `Update complete!` después de que el backend haya respondido a `/health`, en el paso 9 anterior. Revisa también los mensajes de arranque:
 
 ```bash
 curl -s http://localhost:8000/health
-journalctl -u dtk --since "15 min ago" | grep -E "Volume layout:|Cannot start|Traceback"
+journalctl -u captua --since "15 min ago" | grep -E "Volume layout:|Cannot start|Traceback"
 ```
 
 `/health` responde `{"status":"ok"}` solo cuando el backend ha terminado de arrancar. A través de nginx, la misma ruta es `http://localhost/api/health`. Los mensajes `Cannot start: database schema is out of date` o `Cannot start: the database is unreachable` indican que el backend rechazó el inicio del servicio. Para las líneas `Volume layout:`, consulta 3.4.
@@ -233,24 +235,58 @@ Desde 0.1.0-beta, todos los equipos tienen el nombre `captua` y responden en `ht
 
 `update.sh` solo cambia el nombre si el hostname es exactamente `digitool` y `.env` contiene `HOST_IP=digitool.local`. Si alguien asignó otro nombre manualmente, el script lo conserva. `scripts/provision-hostname.sh` realiza el trabajo en dos llamadas:
 
-- Antes de detener el servicio, con `--prepare`: instala `avahi-utils` mediante apt si falta, el script de alias `/usr/local/sbin/dtk-mdns-alias`, su unidad `dtk-mdns-alias.service`, el script de respuesta a eventos de NetworkManager `/etc/NetworkManager/dispatcher.d/90-dtk-mdns-alias` y el archivo adicional de configuración `/etc/systemd/system/dtk.service.d/hostname-repair.conf`. También intenta usar apt con `--no-pull`, así que la instalación de 0.1.0-beta (2.1) cambia el nombre si el equipo tiene acceso a apt. Solo `update.sh --no-pull --offline` omite apt. Si no puede instalar `avahi-utils`, el registro indica `The rename to captua waits for avahi-utils`: el equipo conserva `digitool` hasta una actualización con acceso a apt y la actualización continúa.
-- Con `dtk` detenido, con `--switch`: escribe `127.0.1.1 captua digitool` en `/etc/hosts`, ejecuta `hostnamectl set-hostname captua`, reinicia `avahi-daemon` e inicia `dtk-mdns-alias`, que mantiene la respuesta de `digitool.local`. La versión 0.2.0 todavía instala el alias; ninguna versión lo ha retirado. Después comprueba que `captua.local` y `digitool.local` resuelvan a una dirección del propio equipo. Si alguno no responde o apunta a otro dispositivo, restaura el nombre, `/etc/hosts`, avahi y el alias, y conserva `.env` sin cambios. Si ambos apuntan al equipo, establece `HOST_IP=captua.local` en `.env` y añade `http://captua.local` a `CORS_ORIGINS`, conservando `http://digitool.local`.
+- Antes de detener el servicio, con `--prepare`: instala `avahi-utils` mediante apt si falta, el script de alias `/usr/local/sbin/captua-mdns-alias`, su unidad `captua-mdns-alias.service`, el script de respuesta a eventos de NetworkManager `/etc/NetworkManager/dispatcher.d/90-captua-mdns-alias` y el archivo adicional de configuración `/etc/systemd/system/captua.service.d/hostname-repair.conf`. También intenta usar apt con `--no-pull`, así que la instalación de 0.1.0-beta (2.1) cambia el nombre si el equipo tiene acceso a apt. Solo `update.sh --no-pull --offline` omite apt. Si no puede instalar `avahi-utils`, el registro indica `The rename to captua waits for avahi-utils`: el equipo conserva `digitool` hasta una actualización con acceso a apt y la actualización continúa.
+- Con `captua` detenido, con `--switch`: escribe `127.0.1.1 captua digitool` en `/etc/hosts`, ejecuta `hostnamectl set-hostname captua`, reinicia `avahi-daemon` e inicia `captua-mdns-alias`, que mantiene la respuesta de `digitool.local`. La versión 0.2.0 todavía instala el alias; ninguna versión lo ha retirado. Después comprueba que `captua.local` y `digitool.local` resuelvan a una dirección del propio equipo. Si alguno no responde o apunta a otro dispositivo, restaura el nombre, `/etc/hosts`, avahi y el alias, y conserva `.env` sin cambios. Si ambos apuntan al equipo, establece `HOST_IP=captua.local` en `.env` y añade `http://captua.local` a `CORS_ORIGINS`, conservando `http://digitool.local`.
 
 Ninguna de las dos llamadas puede hacer fallar la actualización. Si el cambio de nombre no termina, el script imprime `⚠ The rename to captua did not finish` y el equipo sigue funcionando como `digitool`.
 
-Si un corte de corriente interrumpe el cambio de nombre, el siguiente arranque de `dtk` ejecuta `provision-hostname.sh --repair` mediante el archivo adicional de configuración. Si el hostname ya había cambiado, el script vuelve a escribir `127.0.1.1 captua digitool`, inicia el alias y comprueba ambos nombres. Si ambos apuntan al equipo, termina de actualizar `.env` y registra el cambio como completo. Si `captua.local` apunta a otro dispositivo, deshace el cambio. Si los nombres aún no responden, por ejemplo porque no hay red al arrancar, termina de actualizar `.env` y deja el registro pendiente para el próximo arranque.
+Si un corte de corriente interrumpe el cambio de nombre, el siguiente arranque de `captua` ejecuta `provision-hostname.sh --repair` mediante el archivo adicional de configuración. Si el hostname ya había cambiado, el script vuelve a escribir `127.0.1.1 captua digitool`, inicia el alias y comprueba ambos nombres. Si ambos apuntan al equipo, termina de actualizar `.env` y registra el cambio como completo. Si `captua.local` apunta a otro dispositivo, deshace el cambio. Si los nombres aún no responden, por ejemplo porque no hay red al arrancar, termina de actualizar `.env` y deja el registro pendiente para el próximo arranque.
 
 Si el hostname sigue siendo `digitool`, el script deshace el cambio. Si alguien asignó otro nombre manualmente con `--name`, conserva ese nombre y elimina el registro. Al deshacer el cambio, solo restaura `/etc/hosts` cuando el hostname vuelve a ser `digitool`; si `hostnamectl` falla, conserva el estado para que el siguiente arranque vuelva a intentarlo. El script también termina de reparar un equipo llamado `captua` cuyo `.env` aún contiene `HOST_IP=digitool.local`, independientemente del estado del registro. La reparación elimina además los archivos temporales que un corte de corriente puede dejar junto a `.env`, `/etc/hosts` y el registro.
 
 Una actualización fallida y una reversión restauran el código, pero conservan el nombre. El código anterior a 0.1.0-beta funciona con él: su frontend llama a `http://${HOST_IP}/api`, ahora `http://captua.local/api`, y `CORS_ORIGINS` incluye ambos nombres. Así, una página abierta en `digitool.local` puede llamar a la API.
 
-Cuando la versión nueva responde a `/health`, `update.sh` termina el proceso `cage` del quiosco, únicamente el de `pi`, y el inicio automático de sesión de tty1 vuelve a lanzarlo con el `start-kiosk.sh` nuevo en `http://localhost`. Ese es un origen nuevo para el navegador, así que el quiosco pide iniciar sesión una vez. `update.sh --resolve-forward` (7.4) vuelve a lanzar el quiosco del mismo modo después de iniciar `dtk`; una reversión lo abre en la dirección de la versión restaurada.
+Cuando la versión nueva responde a `/health`, `update.sh` termina el proceso `cage` del quiosco, únicamente el de `pi`, y el inicio automático de sesión de tty1 vuelve a lanzarlo con el `start-kiosk.sh` nuevo en `http://localhost`. Ese es un origen nuevo para el navegador, así que el quiosco pide iniciar sesión una vez. `update.sh --resolve-forward` (7.4) vuelve a lanzar el quiosco del mismo modo después de iniciar `captua`; una reversión lo abre en la dirección de la versión restaurada.
 
 El bloqueo del perfil de Chromium, `~/.config/chromium/SingletonLock`, registra el hostname con el que Chromium lo creó, y Chromium rechaza un perfil bloqueado con otro nombre. El cambio de nombre actualiza el bloqueo del quiosco en ejecución a `captua`; si deshace el cambio, lo devuelve a `digitool`. Así, el siguiente Chromium puede usar el perfil con el `start-kiosk.sh` que haya en el disco después de una actualización, restauración o reversión. El script obtiene el usuario del quiosco del inicio automático de sesión de tty1 que configura `install-kiosk-service.sh`. Antes de iniciar Chromium, el `start-kiosk.sh` de 0.1.0-beta también elimina `SingletonLock`, `SingletonCookie` y `SingletonSocket`, salvo que siga activo un Chromium de `pi`.
 
 Dos equipos de la misma red llamados `digitool` no pueden adoptar ambos el nombre `captua`: la comprobación del segundo detecta que el primero responde como `captua.local` y deshace el cambio. Asigna al segundo un nombre propio manualmente, como explica la solución de problemas de [Preparación y distribución de tarjetas SD](/guia/instalacion/tarjetas-sd/). La actualización conservará ese nombre.
 
 ---
+
+### 2.7 La actualización a 0.3.3: el nombre reemplaza al nombre provisional {#the-update-to-0.3.3}
+
+Hasta 0.3.2, el servicio, las carpetas y las variables de configuración de un equipo tenían un nombre provisional, `dtk`. Con la primera actualización a 0.3.3 pasan a llamarse `captua`:
+
+| Antes de 0.3.3 | Desde 0.3.3 |
+|---|---|
+| el servicio `dtk` | `captua` |
+| `/home/pi/dtk` | `/home/pi/captua` |
+| `/var/lib/dtk` | `/var/lib/captua` |
+| `/etc/dtk`, `/var/log/dtk` | `/etc/captua`, `/var/log/captua` |
+| variables con nombre `DTK_…` | `CAPTUA_…` |
+
+En un equipo que todavía tiene 0.3.2 o una versión anterior, ejecuta los comandos de esta página con los nombres de la columna de la izquierda.
+
+**Antes de ejecutarla**
+
+- El equipo necesita conexión a internet: la actualización vuelve a instalar el entorno del backend en la carpeta nueva.
+- Nadie debe estar capturando. Captua queda detenido durante unos minutos.
+
+**Ejecútala** como cualquier otra actualización (2.2 o "Actualizaciones posteriores"), desde `/home/pi/dtk`. Es el último comando que ejecutas con ese nombre.
+
+**Qué hace la actualización.** Cambia todos los nombres sin mover nada y sin copiar ninguna imagen. Registra cada paso en `/var/lib/captua-rename`. Cuando termina de cambiar los nombres, imprime `The unit carries the captua names.` y sigue con los pasos de 2.3.
+
+**Si el script rechaza la actualización.** El script lo comprueba todo antes de hacer el primer cambio, así que, si la rechaza, el equipo queda como estaba. El mensaje indica el motivo:
+
+- el repositorio tiene archivos modificados o la revisión seleccionada no es la instalada;
+- quedó sin terminar un cambio de nombre de un proyecto, una adopción de capturas o un traslado de volúmenes;
+- las variables de configuración indican una carpeta de datos distinta de la estándar;
+- el equipo no tiene conexión a internet, o el comando incluye `--offline`.
+
+**Si la actualización queda a medias.** Vuelve a ejecutar el mismo comando desde la carpeta que exista, `/home/pi/dtk` o `/home/pi/captua`. El script retoma la actualización en el paso en que quedó.
+
+**Después.** Reinicia Captua con `sudo systemctl restart captua` y consulta su registro de eventos con `journalctl -u captua`.
 
 ## 3. Asignar a cada volumen su raíz y reiniciar {#give-each-volume-its-stem-then-restart}
 
@@ -270,35 +306,35 @@ Asignar una raíz no mueve ningún archivo. El backend escribe inmediatamente la
 
 ### 3.2 Previsualizar el traslado, opcional {#preview-the-move-optional}
 
-`python -m app.core.volume_layout --dry-run` imprime en JSON qué movería el siguiente arranque, sin escribir nada. Necesita la base de datos activa y el backend detenido. Detén `dtk`, inicia solo la base de datos, ejecuta el comando y vuelve a detener la base de datos. Comprueba este procedimiento en el equipo de pruebas:
+`python -m app.core.volume_layout --dry-run` imprime en JSON qué movería el siguiente arranque, sin escribir nada. Necesita la base de datos activa y el backend detenido. Detén `captua`, inicia solo la base de datos, ejecuta el comando y vuelve a detener la base de datos. Comprueba este procedimiento en el equipo de pruebas:
 
 ```bash
-sudo systemctl stop dtk
-sudo docker compose -f /home/pi/dtk/docker-compose.yml -f /home/pi/dtk/docker-compose.pi.yml up -d db
-sudo docker compose -f /home/pi/dtk/docker-compose.yml -f /home/pi/dtk/docker-compose.pi.yml exec -T db pg_isready
-cd /home/pi/dtk/backend
+sudo systemctl stop captua
+sudo docker compose -f /home/pi/captua/docker-compose.yml -f /home/pi/captua/docker-compose.pi.yml up -d db
+sudo docker compose -f /home/pi/captua/docker-compose.yml -f /home/pi/captua/docker-compose.pi.yml exec -T db pg_isready
+cd /home/pi/captua/backend
 pixi run python -m app.core.volume_layout --dry-run > ~/volume-layout-dry-run.json
-sudo docker compose -f /home/pi/dtk/docker-compose.yml -f /home/pi/dtk/docker-compose.pi.yml down --remove-orphans
+sudo docker compose -f /home/pi/captua/docker-compose.yml -f /home/pi/captua/docker-compose.pi.yml down --remove-orphans
 ```
 
-Repite `pg_isready` hasta que indique que el servidor acepta conexiones. El comando de simulación termina con `1` si `failed` no está vacío y con `2` si rechaza la operación porque hay un diario de operaciones que no puede completar. No vuelvas a iniciar `dtk` aquí; lo harás en 3.3.
+Repite `pg_isready` hasta que indique que el servidor acepta conexiones. El comando de simulación termina con `1` si `failed` no está vacío y con `2` si rechaza la operación porque hay un diario de operaciones que no puede completar. No vuelvas a iniciar `captua` aquí; lo harás en 3.3.
 
 ### 3.3 Reiniciar para que el backend mueva los archivos {#restart-so-the-backend-moves-the-files}
 
 ```bash
-sudo systemctl restart dtk
+sudo systemctl restart captua
 ```
 
 No reinicies hasta comprobar todas las raíces. A partir de este arranque, los archivos de cada volumen con raíz estarán en `<stem>/`, y una reversión ya no devolverá el equipo a un estado utilizable (8.3).
 
-En cada arranque, antes de prestar servicio, el backend mueve los archivos existentes de cada volumen con raíz desde la estructura basada en nombres a `<stem>/captures/`, `<stem>/previews/` y `<stem>/thumbnails/`. Trabaja un volumen a la vez, mediante un diario de operaciones en `/var/lib/dtk/volume-layout.journal`, y completa cualquier lote interrumpido en el siguiente arranque. Una vez que todos los volúmenes con raíz están en su lugar, no mueve nada.
+En cada arranque, antes de prestar servicio, el backend mueve los archivos existentes de cada volumen con raíz desde la estructura basada en nombres a `<stem>/captures/`, `<stem>/previews/` y `<stem>/thumbnails/`. Trabaja un volumen a la vez, mediante un diario de operaciones en `/var/lib/captua/volume-layout.journal`, y completa cualquier lote interrumpido en el siguiente arranque. Una vez que todos los volúmenes con raíz están en su lugar, no mueve nada.
 
 Si un volumen ya tenía raíz antes de la actualización, el backend ya movió sus archivos cuando `update.sh` lo inició.
 
 ### 3.4 Leer las líneas `Volume layout:` {#read-the-volume-layout-lines}
 
 ```bash
-journalctl -u dtk --since "15 min ago" | grep "Volume layout:"
+journalctl -u captua --since "15 min ago" | grep "Volume layout:"
 ```
 
 El backend solo escribe la línea de resumen cuando movió o adoptó archivos, o completó una operación pendiente. Si reinicias después de asignar raíces a volúmenes con archivos y no aparece esa línea, revisa el resultado.
@@ -330,7 +366,7 @@ Motivos para omitir una imagen:
 | `stem_dir_is_project_tree` | `<stem>/` es un directorio de proyecto activo. |
 | `stem_dir_outside_projects_root` | `<stem>/` apunta fuera del directorio raíz de proyectos. |
 | `no_stem` | La raíz guardada no es válida. |
-| `outside_storage`, `outside_projects_root` | La ruta de la fila está fuera del directorio raíz de proyectos activo. Los archivos cargados antes de esta estructura en `/var/lib/dtk/uploads/` permanecen allí y reciben estos motivos. |
+| `outside_storage`, `outside_projects_root` | La ruta de la fila está fuera del directorio raíz de proyectos activo. Los archivos cargados antes de esta estructura en `/var/lib/captua/uploads/` permanecen allí y reciben estos motivos. |
 | `missing` | El archivo de la fila no existe y ningún archivo de `captures/` coincide con el sha256 registrado al capturar. |
 | `row_changed` | La fila cambió mientras el backend preparaba el traslado. |
 
@@ -342,7 +378,7 @@ El registro de systemd también contiene mensajes de nivel INFO, como el de arch
 
 ### 4.0 Crear el archivo de suspensión de cargas {#create-the-upload-hold}
 
-Mientras exista `/var/lib/dtk/offsite-hold`, el equipo no envía nada a la copia externa:
+Mientras exista `/var/lib/captua/offsite-hold`, el equipo no envía nada a la copia externa:
 
 - El backend no sube ni enumera imágenes. Si ya hay una carga en curso, la detiene después del objeto que está procesando.
 - El backend no genera copias del catálogo.
@@ -353,7 +389,7 @@ El backend comprueba la existencia del archivo al empezar cada ejecución. Crear
 Crea el archivo antes de preparar la copia externa, o antes del paso 2 si `offsite.env` ya registra un destino remoto y un tenant (2.5):
 
 ```bash
-sudo touch /var/lib/dtk/offsite-hold
+sudo touch /var/lib/captua/offsite-hold
 ```
 
 Elimínalo como último paso, en 6.2.
@@ -363,8 +399,8 @@ Elimínalo como último paso, en 6.2.
 Usa un editor para guardar las credenciales del equipo en un archivo que solo pueda leer `root`:
 
 ```bash
-sudo install -m 0600 /dev/null /root/dtk-offsite-key
-sudo nano /root/dtk-offsite-key
+sudo install -m 0600 /dev/null /root/captua-offsite-key
+sudo nano /root/captua-offsite-key
 ```
 
 Incluye estas líneas:
@@ -377,7 +413,7 @@ READ_KEY_ID=...
 READ_APP_KEY=...
 ```
 
-`provision-rclone.sh` muestra el mismo archivo como un heredoc (`sudo sh -c 'cat > /root/dtk-offsite-key' <<'END'`). Si lo escribes en un shell interactivo, el historial guarda las líneas del heredoc, incluidas las claves. Usar un editor evita incluirlas en el historial.
+`provision-rclone.sh` muestra el mismo archivo como un heredoc (`sudo sh -c 'cat > /root/captua-offsite-key' <<'END'`). Si lo escribes en un shell interactivo, el historial guarda las líneas del heredoc, incluidas las claves. Usar un editor evita incluirlas en el historial.
 
 | Clave | Qué contiene |
 |---|---|
@@ -404,8 +440,8 @@ Nunca pases una clave como asignación delante de `sudo`: formará parte de la l
 ### 4.2 Ejecutar el script de preparación {#run-the-provisioning-script}
 
 ```bash
-sudo CAPTUA_OFFSITE_KEY_FILE=/root/dtk-offsite-key \
-    /home/pi/dtk/scripts/provision-rclone.sh \
+sudo CAPTUA_OFFSITE_KEY_FILE=/root/captua-offsite-key \
+    /home/pi/captua/scripts/provision-rclone.sh \
     --tenant <tenant> \
     --dump-recipient <age-recipient>
 ```
@@ -417,27 +453,27 @@ sudo CAPTUA_OFFSITE_KEY_FILE=/root/dtk-offsite-key \
 
 Antes de probar el bucket, el script comprueba que `api.backblazeb2.com` responda. Cuenta cualquier respuesta HTTP, incluso un estado de error. Solo omite las pruebas cuando no puede establecer la conexión, y entonces lo indica. Las pruebas verifican las credenciales: el script enumera el prefijo del tenant una vez con la clave de escritura y, si esta ejecución escribió una clave de lectura, otra vez con ella. Una consulta fallida imprime una advertencia y no detiene la ejecución. Sin tenant registrado, la prueba de escritura enumera el bucket y el script omite la de lectura.
 
-El script escribe la configuración de rclone en `/var/lib/dtk/rclone.conf`, con el destino remoto de carga y `[b2read]` cuando proporcionas una clave de lectura, y escribe completo `/var/lib/dtk/offsite.env`. Ambos archivos tienen permisos 0600 y pertenecen a `pi`. Nunca reemplaza una credencial existente. No inicia, detiene ni reinicia `dtk`.
+El script escribe la configuración de rclone en `/var/lib/captua/rclone.conf`, con el destino remoto de carga y `[b2read]` cuando proporcionas una clave de lectura, y escribe completo `/var/lib/captua/offsite.env`. Ambos archivos tienen permisos 0600 y pertenecen a `pi`. Nunca reemplaza una credencial existente. No inicia, detiene ni reinicia `captua`.
 
-Si indica `/var/lib/dtk/rclone.conf already exists and was NOT replaced`, el script no usó las credenciales ni escribió `offsite.env`. No registró nada, incluidos el tenant y el destinatario. Resuélvelo antes del paso 5: el script muestra el comando para mover el archivo aparte. Después vuelve a ejecutar el comando de 4.2 con `--tenant` y `--dump-recipient`. La línea de repetición que muestra el script omite ambos valores, y todavía no están registrados.
+Si indica `/var/lib/captua/rclone.conf already exists and was NOT replaced`, el script no usó las credenciales ni escribió `offsite.env`. No registró nada, incluidos el tenant y el destinatario. Resuélvelo antes del paso 5: el script muestra el comando para mover el archivo aparte. Después vuelve a ejecutar el comando de 4.2 con `--tenant` y `--dump-recipient`. La línea de repetición que muestra el script omite ambos valores, y todavía no están registrados.
 
 Cuando la ejecución termine correctamente, elimina el archivo de claves:
 
 ```bash
-sudo rm /root/dtk-offsite-key
+sudo rm /root/captua-offsite-key
 ```
 
 ### 4.3 Comprobar los valores registrados {#check-what-was-recorded}
 
 ```bash
-sudo sed 's/^DTK_FISQUA_TOKEN=.*/DTK_FISQUA_TOKEN=(not shown)/' /var/lib/dtk/offsite.env
+sudo sed 's/^CAPTUA_FISQUA_TOKEN=.*/CAPTUA_FISQUA_TOKEN=(not shown)/' /var/lib/captua/offsite.env
 ```
 
-`sed` imprime el archivo con el token de Fisqua reemplazado para que no aparezca en pantalla. En el archivo, las claves llevan los nombres `DTK_`. Contiene `DTK_RCLONE_BIN`, `DTK_OFFSITE_REMOTE`, `DTK_OFFSITE_TENANT` y `DTK_OFFSITE_DUMP_RECIPIENT`; `DTK_OFFSITE_READ_REMOTE` si proporcionaste una clave de lectura; `DTK_RCLONE_CONFIG` si la ejecución estableció la ruta de configuración de rclone; y `DTK_FISQUA_TOKEN` y `DTK_FISQUA_ENV` si el equipo tiene conexión con Fisqua (9.2).
+`sed` imprime el archivo con el token de Fisqua reemplazado para que no aparezca en pantalla. En el archivo, las claves llevan los nombres `CAPTUA_`. Contiene `CAPTUA_RCLONE_BIN`, `CAPTUA_OFFSITE_REMOTE`, `CAPTUA_OFFSITE_TENANT` y `CAPTUA_OFFSITE_DUMP_RECIPIENT`; `CAPTUA_OFFSITE_READ_REMOTE` si proporcionaste una clave de lectura; `CAPTUA_RCLONE_CONFIG` si la ejecución estableció la ruta de configuración de rclone; y `CAPTUA_FISQUA_TOKEN` y `CAPTUA_FISQUA_ENV` si el equipo tiene conexión con Fisqua (9.2).
 
 ### 4.4 Por qué todavía no hay cargas {#why-nothing-uploads-yet}
 
-El backend lee `.env` y `/var/lib/dtk/offsite.env` una sola vez, al crear su configuración durante la importación. Un valor de `offsite.env` tiene prioridad sobre el mismo valor de `.env`. El backend inicia las tareas programadas de cargas y copias al arrancar. Por eso el proceso activo conserva la configuración con la que arrancó, todavía sin tenant, y no sube nada hasta el reinicio del paso 6.
+El backend lee `.env` y `/var/lib/captua/offsite.env` una sola vez, al crear su configuración durante la importación. Un valor de `offsite.env` tiene prioridad sobre el mismo valor de `.env`. El backend inicia las tareas programadas de cargas y copias al arrancar. Por eso el proceso activo conserva la configuración con la que arrancó, todavía sin tenant, y no sube nada hasta el reinicio del paso 6.
 
 Cada comando del paso 5 es un proceso nuevo que crea su configuración al empezar y lee el `offsite.env` nuevo. Por eso el paso 5 puede consultar el bucket y registrar claves antes de la primera carga.
 
@@ -447,13 +483,13 @@ Si un fallo, un reinicio o un corte de corriente reinicia el backend antes del p
 
 El backend aplica un único límite de ancho de banda a las cargas de imágenes, las cargas de copias del catálogo y la restauración de archivos liberados: `CAPTUA_OFFSITE_BWLIMIT`, que pasa a rclone como `--bwlimit`. No limita las consultas del bucket ni las llamadas a Fisqua. El valor predeterminado es `750k`, aproximadamente 750 KB/s; falta comprobar la unidad que interpreta rclone. Ese valor ya funciona en un equipo con una conexión de unos 12 Mbit/s. Para otro lugar, mide la velocidad de subida en Mbit/s, divide entre 8 para obtener MB/s y usa aproximadamente la mitad: una conexión de unos 25 Mbit/s da unos 3 MB/s, y la mitad es `1.5M`.
 
-Configúralo en `/home/pi/dtk/.env`, con el nombre `DTK_`, como las demás variables de los archivos del equipo; `provision-rclone.sh` no escribe ese valor:
+Configúralo en `/home/pi/captua/.env`, con el nombre `CAPTUA_`, como las demás variables de los archivos del equipo; `provision-rclone.sh` no escribe ese valor:
 
 ```bash
-DTK_OFFSITE_BWLIMIT=1.5M
+CAPTUA_OFFSITE_BWLIMIT=1.5M
 ```
 
-El backend lo lee al arrancar. Durante una actualización, configúralo antes del paso 6; el reinicio de 6.1 lo aplicará. Fuera de una actualización, reinicia `dtk` con `sudo systemctl restart dtk`.
+El backend lo lee al arrancar. Durante una actualización, configúralo antes del paso 6; el reinicio de 6.1 lo aplicará. Fuera de una actualización, reinicia `captua` con `sudo systemctl restart captua`.
 
 ---
 
@@ -462,11 +498,11 @@ El backend lo lee al arrancar. Durante una actualización, configúralo antes de
 Ejecuta cada comando primero sin `--apply`: así no escribe nada y muestra el informe en JSON. Después ejecútalo con `--apply`. Usa la cuenta `pi` y ejecútalos desde `backend/`, donde el backend encuentra `../.env`:
 
 ```bash
-cd /home/pi/dtk/backend
+cd /home/pi/captua/backend
 pixi run python -m app.core.image_upload <command> ... [--apply]
 ```
 
-Códigos de salida: `0` con el informe; `2` con `error: <reason>`, o con las instrucciones de uso si escribiste mal el comando; `1` con un traceback de Python para cualquier otro fallo. La base de datos debe estar en funcionamiento, así que deja `dtk` en ejecución.
+Códigos de salida: `0` con el informe; `2` con `error: <reason>`, o con las instrucciones de uso si escribiste mal el comando; `1` con un traceback de Python para cualquier otro fallo. La base de datos debe estar en funcionamiento, así que deja `captua` en ejecución.
 
 Los informes pueden ser largos. Envía cada uno a un archivo y léelo allí:
 
@@ -477,12 +513,12 @@ pixi run python -m app.core.image_upload adopt-map /path/to/map.json > ~/adopt-m
 `adopt`, `adopt-map` y `backfill-preview-digests` calculan los hashes de los archivos de la tarjeta tanto en la simulación como con `--apply`. Por eso ambas ejecuciones tardan si el volumen es grande, y una desconexión de SSH las interrumpe. Con `systemd-run` continúan aunque pierdas la conexión. Envía el informe a un archivo cuyo contenido cada ejecución reemplaza, y los errores al registro de systemd (comprueba esta forma de ejecución en el equipo de pruebas):
 
 ```bash
-sudo systemd-run --unit=dtk-adopt --collect --uid=pi \
-    --working-directory=/home/pi/dtk/backend \
+sudo systemd-run --unit=captua-adopt --collect --uid=pi \
+    --working-directory=/home/pi/captua/backend \
     --property=StandardOutput=truncate:/home/pi/adopt-map-<stem>.json \
     --property=StandardError=journal \
     /home/pi/.pixi/bin/pixi run python -m app.core.image_upload adopt-map /path/to/map.json --apply
-journalctl -u dtk-adopt -f
+journalctl -u captua-adopt -f
 ```
 
 ### 5.1 `adopt-map`, una vez por cada mapa de cambio de nombres {#adopt-map-once-per-rename-map}
@@ -562,7 +598,7 @@ El comando registra el sha256 de cada vista previa RAW capturada antes de que el
 ### 6.1 Reiniciar {#restart}
 
 ```bash
-sudo systemctl restart dtk
+sudo systemctl restart captua
 ```
 
 El backend ahora lee el tenant e inicia las dos tareas programadas. Desde la versión 0.3.0, estas tareas no envían nada hasta que el modo del equipo lo permita (6.2a). El backend ejecuta cada una por primera vez `CAPTUA_OFFSITE_BACKUP_DELAY` segundos después del inicio (300 de forma predeterminada), y de nuevo `CAPTUA_OFFSITE_BACKUP_INTERVAL` segundos después de que termine cada ejecución (1800 de forma predeterminada).
@@ -572,7 +608,7 @@ El backend ahora lee el tenant e inicia las dos tareas programadas. Desde la ver
 Como último paso, retira la suspensión que creaste en 4.0:
 
 ```bash
-sudo rm /var/lib/dtk/offsite-hold
+sudo rm /var/lib/captua/offsite-hold
 ```
 
 El backend empieza a subir archivos en la siguiente ejecución programada, sin necesidad de reiniciarlo.
@@ -627,7 +663,7 @@ Antes de retirar cualquier archivo, el backend vuelve a calcular el SHA1 de cada
 
 - **Antes de detener el servicio.** El script restaura el código del repositorio, los submódulos, la imagen del frontend y el entorno de pixi a la versión que todavía está en ejecución, y no reinicia el servicio. El script aún no ha modificado la base de datos.
 - **Después de detener el servicio, antes de iniciar la versión nueva.** El script restaura el código y las revisiones fijadas de los submódulos, la imagen del frontend y el entorno de pixi. Si había empezado una migración, restaura la base de datos exclusivamente a partir de la copia que creó con el backend detenido. Después inicia la versión anterior y solo informa que está en funcionamiento cuando el backend responde en `/health`. Cuando ninguna rama remota contiene el commit nuevo, el script lo conserva en una rama local `failed-update/<timestamp>`.
-- **Después de iniciar la versión nueva.** El script no restaura nada automáticamente: la versión nueva puede haber guardado datos. El script detiene `dtk`, deja el equipo detenido con el código nuevo y la base de datos migrada, escribe el registro sin resolver y muestra el comando de reversión con la advertencia de que esa operación descarta todo lo escrito después de la copia.
+- **Después de iniciar la versión nueva.** El script no restaura nada automáticamente: la versión nueva puede haber guardado datos. El script detiene `captua`, deja el equipo detenido con el código nuevo y la base de datos migrada, escribe el registro sin resolver y muestra el comando de reversión con la advertencia de que esa operación descarta todo lo escrito después de la copia.
 
 Para reinstalar el entorno anterior de pixi, el equipo necesita acceso al registro de conda si la actualización cambió `pixi.lock`, salvo que la caché de pixi todavía contenga todos los paquetes. El script avisa cuando no puede reinstalarlo.
 
@@ -647,14 +683,14 @@ Cada línea de `submodule status` debe empezar con un espacio. Después comprueb
 
 ### 7.3 El registro sin resolver {#the-unresolved-record}
 
-Cuando una actualización no puede dejar el código y la base de datos en estados compatibles, `update.sh` escribe `/var/lib/dtk/backups/unresolved-deployment` y crea el archivo indicador `/etc/dtk/unresolved-deployment`. Un archivo de configuración complementaria de systemd, `/etc/systemd/system/dtk.service.d/unresolved.conf`, establece `ConditionPathExists=!/etc/dtk/unresolved-deployment` como condición de inicio de `dtk`. Por eso systemd no inicia `dtk` mientras exista el indicador, tanto al reiniciar el servicio como al reiniciar el equipo. `install-service.sh` instala esa configuración complementaria, y `update.sh` también la instala cada vez que escribe un registro.
+Cuando una actualización no puede dejar el código y la base de datos en estados compatibles, `update.sh` escribe `/var/lib/captua/backups/unresolved-deployment` y crea el archivo indicador `/etc/captua/unresolved-deployment`. Un archivo de configuración complementaria de systemd, `/etc/systemd/system/captua.service.d/unresolved.conf`, establece `ConditionPathExists=!/etc/captua/unresolved-deployment` como condición de inicio de `captua`. Por eso systemd no inicia `captua` mientras exista el indicador, tanto al reiniciar el servicio como al reiniciar el equipo. `install-service.sh` instala esa configuración complementaria, y `update.sh` también la instala cada vez que escribe un registro.
 
-Mientras exista el indicador, `sudo systemctl restart dtk` termina con el código `0` y no inicia `dtk`; `systemctl status dtk` muestra la condición de inicio como incumplida.
+Mientras exista el indicador, `sudo systemctl restart captua` termina con el código `0` y no inicia `captua`; `systemctl status captua` muestra la condición de inicio como incumplida.
 
-Mientras exista el registro, `update.sh` rechaza la ejecución. Muestra el registro, su antigüedad y si `dtk` ha arrancado después de que el script escribiera el registro, e indica cómo continuar.
+Mientras exista el registro, `update.sh` rechaza la ejecución. Muestra el registro, su antigüedad y si `captua` ha arrancado después de que el script escribiera el registro, e indica cómo continuar.
 
 ```bash
-sudo cat /var/lib/dtk/backups/unresolved-deployment
+sudo cat /var/lib/captua/backups/unresolved-deployment
 ```
 
 | `kind` | Qué ocurrió | Qué debes hacer |
@@ -664,24 +700,24 @@ sudo cat /var/lib/dtk/backups/unresolved-deployment
 | `restore-failed` | El script eliminó la base de datos para restaurarla, y la carga de la copia falló o sufrió una interrupción. La base de datos puede estar vacía o parcialmente restaurada. Una reversión interrumpida después de eliminar la base de datos también escribe este tipo de registro. | Ejecuta únicamente el comando de reversión registrado. `--resolve-forward` rechaza este tipo. |
 | `restore-refused` | `update.sh` falló después de la migración y rechazó la restauración antes de eliminar nada (había un backend en ejecución o el script no pudo instalar la protección de inicio). El código ya corresponde al commit anterior; la base de datos conserva el estado que dejó la migración. | Ejecuta únicamente el comando de reversión registrado. `--resolve-forward` rechaza este tipo. |
 
-El registro indica el comando de reversión en su línea `rollback-command`, que empieza con `sudo`. Ejecútalo mediante `systemd-run`, igual que `update.sh`: omite el `sudo` inicial y añade `sudo systemd-run --unit=dtk-rollback --collect` delante del resto. La reversión solo ignora SIGHUP a partir del paso de la base de datos, así que una desconexión de SSH puede interrumpirla antes. Por ejemplo:
+El registro indica el comando de reversión en su línea `rollback-command`, que empieza con `sudo`. Ejecútalo mediante `systemd-run`, igual que `update.sh`: omite el `sudo` inicial y añade `sudo systemd-run --unit=captua-rollback --collect` delante del resto. La reversión solo ignora SIGHUP a partir del paso de la base de datos, así que una desconexión de SSH puede interrumpirla antes. Por ejemplo:
 
 ```bash
-sudo systemd-run --unit=dtk-rollback --collect \
-    /var/lib/dtk/rollback-update.sh --project-root=/home/pi/dtk --yes /var/lib/dtk/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
-journalctl -u dtk-rollback -f
+sudo systemd-run --unit=captua-rollback --collect \
+    /var/lib/captua/rollback-update.sh --project-root=/home/pi/captua --yes /var/lib/captua/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
+journalctl -u captua-rollback -f
 ```
 
 Una reversión exitosa elimina el registro y el indicador. Si la reversión rechaza la ejecución porque el repositorio tiene archivos modificados, deja primero el árbol de trabajo sin modificaciones.
 
-**Un indicador sin registro.** `update.sh` rechaza la ejecución y `dtk` no arranca. Averigua qué versión tiene el código y si la base de datos corresponde a ella (consulta la salida de la ejecución fallida y `systemctl status dtk`). Cuando ambos coincidan, elimina el indicador: `sudo rm /etc/dtk/unresolved-deployment`.
+**Un indicador sin registro.** `update.sh` rechaza la ejecución y `captua` no arranca. Averigua qué versión tiene el código y si la base de datos corresponde a ella (consulta la salida de la ejecución fallida y `systemctl status captua`). Cuando ambos coincidan, elimina el indicador: `sudo rm /etc/captua/unresolved-deployment`.
 
 ### 7.4 `update.sh --resolve-forward [--no-start]`
 
 Usa esta opción para conservar la versión que falló cuando hayas corregido la causa y prefieras conservar lo que guardó. Usa la reversión (paso 8) para volver a la versión anterior.
 
 ```bash
-sudo systemd-run --unit=dtk-deploy --collect /home/pi/dtk/scripts/update.sh --resolve-forward
+sudo systemd-run --unit=captua-deploy --collect /home/pi/captua/scripts/update.sh --resolve-forward
 ```
 
 El script no cambia nada hasta que todas las comprobaciones den un resultado correcto:
@@ -689,10 +725,10 @@ El script no cambia nada hasta que todas las comprobaciones den un resultado cor
 - `HEAD` coincide exactamente con `failed-commit` del registro;
 - ningún archivo versionado tiene modificaciones;
 - cada submódulo tiene su revisión fijada, y los commits seleccionados de los submódulos y cualquier referencia en el área de preparación coinciden con las referencias gitlink que registra `HEAD`;
-- `dtk` y todos los procesos del backend están detenidos;
+- `captua` y todos los procesos del backend están detenidos;
 - con solo el contenedor de la base de datos en funcionamiento, `alembic_version` de la base de datos coincide con la última revisión de migraciones del código seleccionado del backend.
 
-Después el script escribe el commit en `last-deployed-SHA`, elimina el registro y el indicador, inicia `dtk`, espera la respuesta de `/health` y vuelve a iniciar el quiosco (2.6). Con `--no-start` registra la versión y deja el equipo detenido, para que después puedas instalar un commit corregido mediante una actualización habitual. Rechaza los tipos `restore-failed` y `restore-refused`, y rechaza la ejecución cuando no existe un registro.
+Después el script escribe el commit en `last-deployed-SHA`, elimina el registro y el indicador, inicia `captua`, espera la respuesta de `/health` y vuelve a iniciar el quiosco (2.6). Con `--no-start` registra la versión y deja el equipo detenido, para que después puedas instalar un commit corregido mediante una actualización habitual. Rechaza los tipos `restore-failed` y `restore-refused`, y rechaza la ejecución cuando no existe un registro.
 
 ---
 
@@ -700,20 +736,20 @@ Después el script escribe el commit en `last-deployed-SHA`, elimina el registro
 
 ### 8.0 Antes de volver a una versión anterior {#before-you-roll-back}
 
-Si existe `/var/lib/dtk/backups/unresolved-deployment`, ejecuta el comando de reversión que indica el registro, mediante `systemd-run` como en 7.3: la reversión rechaza cualquier otro commit o copia mientras exista el registro. En caso contrario:
+Si existe `/var/lib/captua/backups/unresolved-deployment`, ejecuta el comando de reversión que indica el registro, mediante `systemd-run` como en 7.3: la reversión rechaza cualquier otro commit o copia mientras exista el registro. En caso contrario:
 
 ```bash
-sudo ls -lt /var/lib/dtk/backups/
-sudo cat /var/lib/dtk/backups/pre-update-SHA
-journalctl -u dtk-deploy | grep -A1 "Backing up the database with the backend stopped, to:"
+sudo ls -lt /var/lib/captua/backups/
+sudo cat /var/lib/captua/backups/pre-update-SHA
+journalctl -u captua-deploy | grep -A1 "Backing up the database with the backend stopped, to:"
 ```
 
 El último comando muestra la copia que esta actualización creó con el backend detenido. Comprueba que figure en la lista y que `pre-update-SHA` indique el commit que contenía `last-deployed-SHA` en 1.1, o el que escribiste allí en ese paso. Indica esa copia en la línea de comandos en lugar de confiar en que la más reciente sea la correcta:
 
 ```bash
-sudo systemd-run --unit=dtk-rollback --collect \
-    /home/pi/dtk/scripts/rollback-update.sh --yes /var/lib/dtk/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
-journalctl -u dtk-rollback -f
+sudo systemd-run --unit=captua-rollback --collect \
+    /home/pi/captua/scripts/rollback-update.sh --yes /var/lib/captua/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
+journalctl -u captua-rollback -f
 ```
 
 Necesitas `--yes` por el mismo motivo que en 2.2: sin terminal, el script cancela la ejecución al pedir confirmación. Con `--yes` elimina y restaura la base de datos sin preguntar. La reversión toma el mismo bloqueo que `update.sh` (2.2).
@@ -721,8 +757,8 @@ Necesitas `--yes` por el mismo motivo que en 2.2: sin terminal, el script cancel
 Si una interrupción detiene la reversión a mitad del proceso, vuelve a ejecutarla desde la copia que conserva fuera del repositorio:
 
 ```bash
-sudo systemd-run --unit=dtk-rollback --collect \
-    /var/lib/dtk/rollback-update.sh --project-root=/home/pi/dtk --yes /var/lib/dtk/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
+sudo systemd-run --unit=captua-rollback --collect \
+    /var/lib/captua/rollback-update.sh --project-root=/home/pi/captua --yes /var/lib/captua/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
 ```
 
 En el primer inicio después de una reversión, `start.sh` ejecuta `pixi run start`, que puede reinstalar el entorno de pixi para el archivo de bloqueo restaurado; esto necesita conexión a la red.
@@ -731,11 +767,11 @@ En el primer inicio después de una reversión, `start.sh` ejecuta `pixi run sta
 
 Antes de cambiar nada, el script comprueba si el catálogo restaurado apuntaría a archivos ausentes:
 
-- Lee todas las rutas de imágenes de la copia y busca cada archivo en el disco. Resuelve una ruta relativa a partir de `/home/pi/dtk/backend`, igual que el backend. No cuenta un archivo maestro cuyo espacio ya liberaste gracias a la copia externa. Cualquier volumen con una imagen ausente está en riesgo.
-- Consulta en la base de datos actual los volúmenes con raíz y solo cuenta aquellos cuyo directorio de raíz existe. Busca bajo el directorio raíz de proyectos que indica `/var/lib/dtk/storage-override.json` y bajo el predeterminado (`PROJECTS_ROOT`, o `<CAPTUA_DATA_DIR>/projects`); resuelve un directorio relativo a partir de `/home/pi/dtk/backend`, igual que el backend. Un volumen con un directorio de raíz que no figura en la copia está en riesgo: desaparecería del catálogo y sus archivos quedarían en el directorio.
+- Lee todas las rutas de imágenes de la copia y busca cada archivo en el disco. Resuelve una ruta relativa a partir de `/home/pi/captua/backend`, igual que el backend. No cuenta un archivo maestro cuyo espacio ya liberaste gracias a la copia externa. Cualquier volumen con una imagen ausente está en riesgo.
+- Consulta en la base de datos actual los volúmenes con raíz y solo cuenta aquellos cuyo directorio de raíz existe. Busca bajo el directorio raíz de proyectos que indica `/var/lib/captua/storage-override.json` y bajo el predeterminado (`PROJECTS_ROOT`, o `<CAPTUA_DATA_DIR>/projects`); resuelve un directorio relativo a partir de `/home/pi/captua/backend`, igual que el backend. Un volumen con un directorio de raíz que no figura en la copia está en riesgo: desaparecería del catálogo y sus archivos quedarían en el directorio.
 - Si el script no puede leer las filas de imágenes o registros de la copia, incluye en la lista todos los volúmenes con un directorio de raíz, y el mensaje aclara que algunos pueden estar a salvo.
 
-Si algún volumen está en riesgo, el script rechaza la ejecución sin cambiar nada y escribe la lista en `/var/lib/dtk/backups/rollback-stems-at-risk`, que pertenece a root y tiene permisos 0600. El archivo empieza con líneas de encabezado `#` (la copia, si aceptaste la pérdida y cómo comprobó el script la copia), seguidas de una tabla separada por tabulaciones con las columnas `id`, `name`, `filename_stem`, `images_missing`, `images_total` y `example`. El mensaje empieza así:
+Si algún volumen está en riesgo, el script rechaza la ejecución sin cambiar nada y escribe la lista en `/var/lib/captua/backups/rollback-stems-at-risk`, que pertenece a root y tiene permisos 0600. El archivo empieza con líneas de encabezado `#` (la copia, si aceptaste la pérdida y cómo comprobó el script la copia), seguidas de una tabla separada por tabulaciones con las columnas `id`, `name`, `filename_stem`, `images_missing`, `images_total` y `example`. El mensaje empieza así:
 
 ```text
 ✗ Restoring this backup may cut volumes off from their files:
@@ -750,7 +786,7 @@ Y termina así:
 
 Con `--accept-lost-stems`, el script continúa, registra `accepted: yes` en la lista y añade `lost-stems-accepted:` con la ruta de la lista al registro que escribe antes de eliminar la base de datos.
 
-El propio script inicia el contenedor de la base de datos si no está en funcionamiento. Rechaza la ejecución si ese inicio falla o si falla una consulta: `✗ Could not check the current database for volumes with a stem directory`. Restablece el acceso a la base de datos y vuelve a ejecutarlo: inicia `dtk` o, si el indicador de actualización sin resolver impide iniciar `dtk`, inicia solo el contenedor de la base de datos (`sudo docker compose -f /home/pi/dtk/docker-compose.yml -f /home/pi/dtk/docker-compose.pi.yml up -d db`). Hay tres estados que no causan rechazo: una base de datos inexistente, como la que deja una restauración interrumpida, no contiene ningún volumen; una base de datos sin tabla de volúmenes tampoco contiene ninguno; y un esquema anterior a las raíces no tiene directorios de raíz. En los tres casos, el script sigue comprobando las imágenes de la propia copia.
+El propio script inicia el contenedor de la base de datos si no está en funcionamiento. Rechaza la ejecución si ese inicio falla o si falla una consulta: `✗ Could not check the current database for volumes with a stem directory`. Restablece el acceso a la base de datos y vuelve a ejecutarlo: inicia `captua` o, si el indicador de actualización sin resolver impide iniciar `captua`, inicia solo el contenedor de la base de datos (`sudo docker compose -f /home/pi/captua/docker-compose.yml -f /home/pi/captua/docker-compose.pi.yml up -d db`). Hay tres estados que no causan rechazo: una base de datos inexistente, como la que deja una restauración interrumpida, no contiene ningún volumen; una base de datos sin tabla de volúmenes tampoco contiene ninguno; y un esquema anterior a las raíces no tiene directorios de raíz. En los tres casos, el script sigue comprobando las imágenes de la propia copia.
 
 **La primera instalación de 0.1.0-beta.** Cuando 0.1.0-beta ya ha arrancado y ha movido archivos a `<stem>/captures/` (3.3 y, para volúmenes que ya tenían raíz, el inicio al final de `update.sh`), la copia anterior a la actualización indica las rutas antiguas de esos archivos. Una reversión a esa copia dejaría los volúmenes sin acceso a sus archivos, así que la comprobación rechaza la ejecución. Después de una actualización fallida con un registro de tipo `started-failed`, usa `update.sh --resolve-forward` (7.4) en lugar de una reversión. Un registro de tipo `migrated-not-restored` significa que la versión nueva nunca arrancó, así que no movió ningún archivo. Después de una actualización exitosa, instala una versión corregida mediante una actualización habitual.
 
@@ -758,19 +794,19 @@ Todavía no existe ningún comando para recuperar un volumen después de aceptar
 
 ### 8.1 Qué restaura {#what-it-restores}
 
-1. El script comprueba que el árbol de trabajo esté limpio, que los submódulos tengan sus revisiones fijadas y que el repositorio contenga el commit anterior a la actualización. Si alguna comprobación falla, termina sin detener el equipo. Conserva una copia de sí mismo en `/var/lib/dtk/rollback-update.sh`.
-2. Detiene `dtk`.
-3. Selecciona el commit de `/var/lib/dtk/backups/pre-update-SHA` y sincroniza los submódulos con las revisiones fijadas por ese commit. Si no hay un commit registrado, deja el código tal como está.
+1. El script comprueba que el árbol de trabajo esté limpio, que los submódulos tengan sus revisiones fijadas y que el repositorio contenga el commit anterior a la actualización. Si alguna comprobación falla, termina sin detener el equipo. Conserva una copia de sí mismo en `/var/lib/captua/rollback-update.sh`.
+2. Detiene `captua`.
+3. Selecciona el commit de `/var/lib/captua/backups/pre-update-SHA` y sincroniza los submódulos con las revisiones fijadas por ese commit. Si no hay un commit registrado, deja el código tal como está.
 4. Elimina la base de datos y restaura la copia `pre-update-*.sql.gz` más reciente o la que indicaste en la línea de comandos.
 5. Restaura la imagen del frontend registrada para la versión restaurada, si el registro la identifica y el equipo todavía la tiene.
-6. Elimina el registro y el indicador de actualización sin resolver, inicia `dtk`, vuelve a iniciar el quiosco e informa, componente por componente, si el entorno de pixi y la imagen del frontend corresponden a la versión restaurada. No vuelve a crear el entorno de pixi; el resumen indica el comando necesario.
+6. Elimina el registro y el indicador de actualización sin resolver, inicia `captua`, vuelve a iniciar el quiosco e informa, componente por componente, si el entorno de pixi y la imagen del frontend corresponden a la versión restaurada. No vuelve a crear el entorno de pixi; el resumen indica el comando necesario.
 
-No modifica `/var/lib/dtk/offsite.env`, la configuración de rclone, los archivos de la tarjeta o del bucket, ni el nombre del equipo (2.6), `.env`, `/etc/hosts` o avahi.
+No modifica `/var/lib/captua/offsite.env`, la configuración de rclone, los archivos de la tarjeta o del bucket, ni el nombre del equipo (2.6), `.env`, `/etc/hosts` o avahi. La reversión de 0.3.3 es la excepción: sí modifica `.env` y `offsite.env` (8.5).
 
 **Aparta `offsite.env` antes de revertir a una versión anterior después del paso 4.** Los backends desde `ba1688e` (16 de octubre de 2026) hasta `2dda6ac` (24 de octubre de 2026), sin incluir este último, leen `offsite.env` pero no cifran la copia del catálogo, así que la suben en texto plano. Ninguna versión publicada tiene este problema (0.0.0-pre.3 es anterior a ese intervalo); sí lo tienen las revisiones del superproyecto en dev desde `60f05b1` (17 de octubre) hasta `f429ef7` (24 de octubre). Si vuelves a una versión de ese intervalo y dejas `offsite.env` en su lugar, el backend sube el catálogo en texto plano:
 
 ```bash
-sudo mv /var/lib/dtk/offsite.env /var/lib/dtk/offsite.env.aside
+sudo mv /var/lib/captua/offsite.env /var/lib/captua/offsite.env.aside
 ```
 
 ### 8.2 Qué pierde {#what-it-loses}
@@ -809,6 +845,19 @@ Cuando vuelves a actualizar el equipo a 0.1.0-beta, el backend mueve archivos al
 ---
 
 
+### 8.5 Revertir 0.3.3 {#rolling-0.3.3-back}
+
+Una reversión de 0.3.3 a 0.3.2 también restablece los nombres provisionales: al terminar, el servicio vuelve a llamarse `dtk` y las carpetas son `/home/pi/dtk` y `/var/lib/dtk`.
+
+- **Necesita conexión a internet.** El script vuelve a instalar el entorno de 0.3.2 y, antes de hacer el primer cambio, comprueba que los servidores de paquetes respondan.
+- **Solo sirve para una actualización que terminó.** Si la actualización a 0.3.3 quedó a medias, primero vuelve a ejecutarla para que termine (2.7).
+- **Ejecuta** `/home/pi/captua/scripts/rollback-update.sh` como se indica en 8.0, con el nombre de la copia de la base de datos que está en `/var/lib/captua/backups/`.
+- **Además de lo que enumera 8.1,** esta reversión devuelve a sus nombres `DTK_…` las variables de `.env` y `offsite.env`, y restablece el rol de la base de datos que tenía el equipo.
+- **Si la reversión queda a medias,** vuelve a ejecutar la copia que el script conserva de sí mismo en la carpeta de datos, con el nombre que esa carpeta tenga en ese momento: `/var/lib/captua/rollback-update.sh` o `/var/lib/dtk/rollback-update.sh`. Al detenerse, el script imprime el comando exacto.
+- **Lo que se pierde** es lo que enumera 8.2: las capturas hechas con 0.3.3 no están en el catálogo restaurado, aunque sus imágenes siguen en el equipo.
+
+Después de la reversión, la siguiente actualización a 0.3.3 vuelve a cambiar los nombres desde el principio.
+
 ## 9. Fisqua {#fisqua}
 
 ### 9.1 Cuándo está activo el enlace {#when-the-link-is-on}
@@ -819,13 +868,13 @@ El backend envía a Fisqua el manifiesto de captura de cada volumen enviado a re
 - `CAPTUA_FISQUA_TOKEN` contiene 64 caracteres hexadecimales en minúsculas.
 - `CAPTUA_OFFSITE_TENANT` contiene un tenant válido.
 
-De lo contrario, el backend no pone nada en cola ni envía nada, y al arrancar escribe en el registro `INFO app.core.fisqua_outbox: Fisqua is not configured; no status poll started`.
+De lo contrario, el backend no envía nada y, al arrancar, escribe en el registro `INFO app.core.fisqua_outbox: Fisqua is not configured; no status poll started`.
 
 El backend solo envía manifiestos cuando `CAPTUA_OFFSITE_REMOTE` también tiene un valor definido: el ciclo de envío forma parte de la tarea programada de carga de imágenes, que el backend solo inicia si tiene un destino remoto y un tenant válido. Con tenant pero sin destino remoto, el backend pone manifiestos en cola y nunca los envía.
 
 Desde la versión 0.3.0, el enlace solo funciona mientras el equipo está en modo "Fisqua" (6.2a). En cualquier otro modo, el backend no envía nada a Fisqua ni le consulta el estado de los volúmenes.
 
-El backend lee esta configuración al arrancar. Durante una actualización, define los valores antes del paso 6 y el reinicio de 6.1 los aplica; fuera de una actualización, aplica cualquier cambio con `sudo systemctl restart dtk`. Todas las llamadas usan HTTPS y el token del equipo. El backend nunca escribe el token en los registros, lo almacena ni lo devuelve; en el equipo, `offsite.env` lo contiene, y el archivo de claves también lo contiene hasta que lo elimines.
+El backend lee esta configuración al arrancar. Durante una actualización, define los valores antes del paso 6 y el reinicio de 6.1 los aplica; fuera de una actualización, aplica cualquier cambio con `sudo systemctl restart captua`. Todas las llamadas usan HTTPS y el token del equipo. El backend nunca escribe el token en los registros, lo almacena ni lo devuelve; en el equipo, `offsite.env` lo contiene, y el archivo de claves también lo contiene hasta que lo elimines.
 
 El número de versión está en el archivo `VERSION` de la raíz del repositorio. El backend lo envía en cada manifiesto como `systemVersion`: `<release>` cuando el repositorio tiene seleccionado el commit con la etiqueta `<release>`; en cualquier otro caso, `<release>+g<first 12 characters of the backend commit>`. El backend lee la etiqueta de los archivos de Git del superproyecto sin ejecutar git: si solo puede encontrar una etiqueta dentro de un archivo pack, o en `packed-refs` sin la línea que resuelve por completo el destino de la etiqueta, considera que no hay etiqueta y la versión incluye `+g…` incluso en el commit etiquetado (compruébalo en un equipo de pruebas).
 
@@ -838,8 +887,8 @@ FISQUA_TOKEN=<64 lowercase hexadecimal characters>
 ```
 
 ```bash
-sudo CAPTUA_OFFSITE_KEY_FILE=/root/dtk-offsite-key \
-    /home/pi/dtk/scripts/provision-rclone.sh \
+sudo CAPTUA_OFFSITE_KEY_FILE=/root/captua-offsite-key \
+    /home/pi/captua/scripts/provision-rclone.sh \
     --tenant <tenant> \
     --dump-recipient <age-recipient> \
     --fisqua-env production
@@ -847,20 +896,20 @@ sudo CAPTUA_OFFSITE_KEY_FILE=/root/dtk-offsite-key \
 
 - En un equipo que ya configuraste en 4.2, el archivo de claves puede contener solo la línea `FISQUA_TOKEN`, porque allí eliminaste el original. El script conserva entonces el destino remoto registrado y su credencial, y vuelve a escribir `offsite.env` con el token y el entorno.
 - El script lee el token exclusivamente del archivo de claves, rechaza cualquier token que no tenga 64 caracteres hexadecimales en minúsculas sin mostrarlo y lo rechaza cuando no indicas un tenant o un entorno y tampoco hay uno registrado.
-- Escribe `DTK_FISQUA_TOKEN` y `DTK_FISQUA_ENV` en `offsite.env`. Conserva ambos valores en las ejecuciones posteriores en las que no los indiques. Si cambias cualquiera de los dos, aplica el cambio y muestra una nota.
+- Escribe `CAPTUA_FISQUA_TOKEN` y `CAPTUA_FISQUA_ENV` en `offsite.env`. Conserva ambos valores en las ejecuciones posteriores en las que no los indiques. Si cambias cualquiera de los dos, aplica el cambio y muestra una nota.
 - Con `--advisory`, como lo ejecuta `update.sh`, el script no toma el token.
 - El script no hace ninguna llamada a Fisqua. El backend detecta un token incorrecto en la primera llamada: Fisqua responde `401` y el backend detiene los envíos y las consultas de estado (9.4). El backend solo hace su primera llamada a Fisqua cuando ha verificado por completo la copia externa del primer volumen enviado a revisión. Por eso un token incorrecto puede pasar inadvertido durante horas o días después de preparar la configuración.
 
-El backend lee `offsite.env` al arrancar. Durante una actualización, ejecuta el script antes del paso 6 y el reinicio de 6.1 aplica los cambios. Fuera de una actualización, reinicia dtk. Elimina el archivo de claves después de ejecutar el script:
+El backend lee `offsite.env` al arrancar. Durante una actualización, ejecuta el script antes del paso 6 y el reinicio de 6.1 aplica los cambios. Fuera de una actualización, reinicia captua. Elimina el archivo de claves después de ejecutar el script:
 
 ```bash
-sudo rm /root/dtk-offsite-key
+sudo rm /root/captua-offsite-key
 ```
 
-Fuera de una actualización, reinicia también dtk:
+Fuera de una actualización, reinicia también captua:
 
 ```bash
-sudo systemctl restart dtk
+sudo systemctl restart captua
 ```
 
 ### 9.3 Qué ocurre cuando envías un volumen a revisión {#what-a-handover-does}
@@ -909,7 +958,7 @@ ERROR app.core.fisqua_outbox: Fisqua answered HTTP 400 (version) for this unit's
 
 La página del volumen y la página **Configuración** indican el motivo. Para una detención por token muestran `Fisqua no acepta el token configurado en este equipo, así que Captua dejó de enviarle volúmenes y de consultar en qué estado están. Avisa al administrador: tiene que corregir CAPTUA_FISQUA_TOKEN y reiniciar Captua.` Para el motivo `version` muestran `Fisqua no puede leer los manifiestos de captura de esta versión de Captua, así que Captua dejó de enviarle volúmenes y de consultar en qué estado están. Avisa al administrador: tiene que actualizar Captua, o pedir que actualicen Fisqua.`
 
-El backend conserva la detención en `/var/lib/dtk/fisqua-config-error.json`, incluso después de reiniciar. La elimina cuando cambia el entorno, el tenant (a través de la URL base que construye a partir de él, salvo que `CAPTUA_FISQUA_BASE_URL` tenga un valor definido), `CAPTUA_FISQUA_BASE_URL`, el token o el código instalado; entonces el registro muestra `INFO app.core.fisqua_outbox: The Fisqua configuration was changed since Fisqua refused it; sending resumes`. El backend lee `offsite.env` al arrancar: durante una actualización, el reinicio de 6.1 aplica cualquier cambio de ese archivo; fuera de una actualización, aplícalo con `sudo systemctl restart dtk`. Una actualización que cambie el commit del backend o la versión publicada también elimina una detención por token; si el token sigue siendo incorrecto, la siguiente llamada del backend vuelve a detener estas operaciones en el equipo. El backend también elimina una detención por versión después de una prueba de compatibilidad cuyo manifiesto Fisqua pueda leer (más abajo).
+El backend conserva la detención en `/var/lib/captua/fisqua-config-error.json`, incluso después de reiniciar. La elimina cuando cambia el entorno, el tenant (a través de la URL base que construye a partir de él, salvo que `CAPTUA_FISQUA_BASE_URL` tenga un valor definido), `CAPTUA_FISQUA_BASE_URL`, el token o el código instalado; entonces el registro muestra `INFO app.core.fisqua_outbox: The Fisqua configuration was changed since Fisqua refused it; sending resumes`. El backend lee `offsite.env` al arrancar: durante una actualización, el reinicio de 6.1 aplica cualquier cambio de ese archivo; fuera de una actualización, aplícalo con `sudo systemctl restart captua`. Una actualización que cambie el commit del backend o la versión publicada también elimina una detención por token; si el token sigue siendo incorrecto, la siguiente llamada del backend vuelve a detener estas operaciones en el equipo. El backend también elimina una detención por versión después de una prueba de compatibilidad cuyo manifiesto Fisqua pueda leer (más abajo).
 
 **La detención por versión.** Mientras dure, el backend no construye ningún manifiesto salvo el que envía una prueba de compatibilidad (más abajo). El backend vuelve a poner en espera de construcción los manifiestos que ya había construido, pero no había enviado cuando llegó el rechazo, para construirlos de nuevo con identificadores nuevos. Por eso su línea muestra `Captua lo enviará a Fisqua cuando la copia externa esté completa`. Para esta detención, el código instalado consiste en el commit del backend y la versión que indica `VERSION`: una actualización que cambie cualquiera de los dos elimina la detención, y una que no cambie ninguno la conserva. Cuando el backend no puede leer su commit, elimina la detención en cada reinicio. Un cambio de entorno, tenant, URL base o token también la elimina, al igual que una prueba de compatibilidad cuyo manifiesto Fisqua pueda leer (más abajo). Cuando desaparece la detención, el backend vuelve a enviar a revisión cada volumen cuyo manifiesto más reciente tenga un rechazo por versión, con un identificador de manifiesto nuevo, siempre que ninguno de sus registros esté en estado `captured`, y escribe `INFO app.core.fisqua_outbox: Volume <id> handed to Fisqua again under a new manifest id after a version refusal`.
 
@@ -920,7 +969,7 @@ El backend conserva la detención en `/var/lib/dtk/fisqua-config-error.json`, in
 - El envío tiene un fallo transitorio: la detención continúa. El backend envía el mismo manifiesto con el mismo identificador en la siguiente prueba, nunca antes del momento que indique `Retry-After` de Fisqua.
 - Fisqua responde con un error de configuración (`token`, `not_found` o `redirect`): esa detención reemplaza la detención por versión. El backend no hace pruebas para ella; la conserva hasta que cambie la configuración o el código instalado (más arriba).
 
-Cuando Fisqua admita los manifiestos que escribe este software, el backend reanuda los envíos en un plazo de seis horas más la espera hasta el siguiente ciclo de envío, sin que tengas que intervenir en el equipo, siempre que exista algún volumen enviado a revisión y con recepción completa de la copia externa y ninguno de sus registros esté en estado `captured`. De lo contrario, conserva la detención hasta que exista un volumen así, o hasta que una actualización o un cambio de configuración la elimine. El backend no hace ninguna prueba mientras exista la suspensión de cargas remotas (4.0). No necesitas eliminar `/var/lib/dtk/fisqua-config-error.json` manualmente. Cuando una actualización o un cambio de configuración elimina la detención, el backend vuelve a construir, con el código nuevo y con identificadores de manifiesto nuevos, los manifiestos que construyeron las pruebas y que nunca llegaron a enviar, y el manifiesto de la última prueba cuando el backend perdió su respuesta o su envío falló.
+Cuando Fisqua admita los manifiestos que escribe este software, el backend reanuda los envíos en un plazo de seis horas más la espera hasta el siguiente ciclo de envío, sin que tengas que intervenir en el equipo, siempre que exista algún volumen enviado a revisión y con recepción completa de la copia externa y ninguno de sus registros esté en estado `captured`. De lo contrario, conserva la detención hasta que exista un volumen así, o hasta que una actualización o un cambio de configuración la elimine. El backend no hace ninguna prueba mientras exista la suspensión de cargas remotas (4.0). No necesitas eliminar `/var/lib/captua/fisqua-config-error.json` manualmente. Cuando una actualización o un cambio de configuración elimina la detención, el backend vuelve a construir, con el código nuevo y con identificadores de manifiesto nuevos, los manifiestos que construyeron las pruebas y que nunca llegaron a enviar, y el manifiesto de la última prueba cuando el backend perdió su respuesta o su envío falló.
 
 La tarjeta **Copia externa** de la página **Configuración** tiene una sección **Fisqua** con el entorno, el último envío y la última consulta de estado. `GET /system/catalogue-backup` devuelve lo mismo dentro de `fisqua`: `configured`, `token_invalid`, `environment`, `config_error`, `held`, `last_send` y `last_poll`.
 
@@ -988,9 +1037,9 @@ Los fallos tienen sus propias líneas: `Sending manifest <id> of volume <id> to 
 
 ### 9.7 Cuando no llega nada a Fisqua {#when-nothing-arrives-in-fisqua}
 
-1. `GET /system/catalogue-backup` (6.3): `fisqua.configured` debe tener el valor `true` y, desde la versión 0.3.0, también `fisqua.mode_allows` (6.2a). Si `token_invalid` tiene el valor `true`, el token no contiene 64 caracteres hexadecimales en minúsculas. Si `configured` tiene el valor `false` y `token_invalid` tiene el valor `false`, comprueba que `offsite.env` contenga `DTK_FISQUA_TOKEN` (el comando de 4.3 lo muestra como `(not shown)`), y comprueba allí `DTK_FISQUA_ENV` y `DTK_OFFSITE_TENANT`. Durante una actualización, introduce cualquier cambio antes del paso 6 y el reinicio de 6.1 lo aplica; fuera de una actualización, reinicia dtk con `sudo systemctl restart dtk`. Si `config_error` tiene un valor, consulta las detenciones por configuración de 9.4. Para el motivo `version`, el backend hace una prueba de compatibilidad cada seis horas sin que tengas que intervenir en el equipo, siempre que exista algún volumen enviado a revisión y con recepción completa de la copia externa y ninguno de sus registros esté en estado `captured`; de lo contrario, conserva la detención hasta que exista un volumen así, o hasta que una actualización o un cambio de configuración la elimine. El backend no hace ninguna prueba mientras exista la suspensión. `config_error.at` es la hora en que el backend registró la detención por última vez; una prueba que Fisqua rechaza por versión renueva esa hora. `config_error.retest_at` es la hora de la última prueba cuyo envío falló (`null` en cualquier otro caso). Ambas horas corresponden a UTC y aparecen sin desplazamiento horario. La siguiente prueba corresponde a seis horas después de la más reciente de las dos. Si `held` tiene el valor `true` y ya terminaste el paso 5, retira la suspensión (6.2); durante una actualización, déjala.
+1. `GET /system/catalogue-backup` (6.3): `fisqua.configured` debe tener el valor `true` y, desde la versión 0.3.0, también `fisqua.mode_allows` (6.2a). Si `token_invalid` tiene el valor `true`, el token no contiene 64 caracteres hexadecimales en minúsculas. Si `configured` tiene el valor `false` y `token_invalid` tiene el valor `false`, comprueba que `offsite.env` contenga `CAPTUA_FISQUA_TOKEN` (el comando de 4.3 lo muestra como `(not shown)`), y comprueba allí `CAPTUA_FISQUA_ENV` y `CAPTUA_OFFSITE_TENANT`. Durante una actualización, introduce cualquier cambio antes del paso 6 y el reinicio de 6.1 lo aplica; fuera de una actualización, reinicia captua con `sudo systemctl restart captua`. Si `config_error` tiene un valor, consulta las detenciones por configuración de 9.4. Para el motivo `version`, el backend hace una prueba de compatibilidad cada seis horas sin que tengas que intervenir en el equipo, siempre que exista algún volumen enviado a revisión y con recepción completa de la copia externa y ninguno de sus registros esté en estado `captured`; de lo contrario, conserva la detención hasta que exista un volumen así, o hasta que una actualización o un cambio de configuración la elimine. El backend no hace ninguna prueba mientras exista la suspensión. `config_error.at` es la hora en que el backend registró la detención por última vez; una prueba que Fisqua rechaza por versión renueva esa hora. `config_error.retest_at` es la hora de la última prueba cuyo envío falló (`null` en cualquier otro caso). Ambas horas corresponden a UTC y aparecen sin desplazamiento horario. La siguiente prueba corresponde a seis horas después de la más reciente de las dos. Si `held` tiene el valor `true` y ya terminaste el paso 5, retira la suspensión (6.2); durante una actualización, déjala.
 2. La línea del volumen en 9.4. `Captua lo enviará a Fisqua cuando la copia externa esté completa` indica que la carga aún no ha verificado todos los objetos: lee la línea de copia externa del volumen y las líneas `Image upload run`.
-3. El registro: `journalctl -u dtk --since "1 hour ago" | grep -E "Fisqua|Image upload run"`.
+3. El registro: `journalctl -u captua --since "1 hour ago" | grep -E "Fisqua|Image upload run"`.
 4. El backend vuelve a consultar cada diez minutos un volumen entregado para el que la línea muestra `Fisqua todavía no tiene registro de este volumen`, y no reenvía nada por su cuenta. Para enviarlo de nuevo, retira el volumen de revisión y vuelve a enviarlo a revisión: el backend pone en cola un manifiesto nuevo con un identificador nuevo y lo envía cuando el volumen tiene recepción completa. El backend solo pone en cola un manifiesto nuevo mientras algunos registros del volumen estén en revisión; al retirar el volumen de revisión, devuelve únicamente esos registros al estado `captured`, y no pone nada en cola para un envío a revisión que no tenga ningún registro en estado `captured`.
 
 ## 10. Comprobaciones después de una actualización {#checks-after-an-update}
@@ -999,31 +1048,31 @@ Ejecuta estas comprobaciones en un equipo de pruebas después de cada actualizac
 
 ```bash
 curl -s http://localhost:8000/health
-sudo cat /var/lib/dtk/backups/last-deployed-SHA
-git -C /home/pi/dtk rev-parse HEAD
-cat /home/pi/dtk/VERSION
-git -C /home/pi/dtk submodule status
-sudo ls /var/lib/dtk/backups/unresolved-deployment /etc/dtk/unresolved-deployment
-systemctl cat dtk | grep ConditionPathExists
-sudo /home/pi/dtk/scripts/check-stack-health.sh
-journalctl -u dtk --since "15 min ago" | grep -E "Volume layout:|Cannot start|Traceback|offsite uploads are on hold|Fisqua"
+sudo cat /var/lib/captua/backups/last-deployed-SHA
+git -C /home/pi/captua rev-parse HEAD
+cat /home/pi/captua/VERSION
+git -C /home/pi/captua submodule status
+sudo ls /var/lib/captua/backups/unresolved-deployment /etc/captua/unresolved-deployment
+systemctl cat captua | grep ConditionPathExists
+sudo /home/pi/captua/scripts/check-stack-health.sh
+journalctl -u captua --since "15 min ago" | grep -E "Volume layout:|Cannot start|Traceback|offsite uploads are on hold|Fisqua"
 hostname
 getent hosts captua.local digitool.local
-grep -E '^(HOST_IP|CORS_ORIGINS)=' /home/pi/dtk/.env
-systemctl is-enabled dtk-mdns-alias; systemctl is-active dtk-mdns-alias
-sudo cat /etc/dtk/hostname-switch
+grep -E '^(HOST_IP|CORS_ORIGINS)=' /home/pi/captua/.env
+systemctl is-enabled captua-mdns-alias; systemctl is-active captua-mdns-alias
+sudo cat /etc/captua/hostname-switch
 ```
 
 - `/health` responde `{"status":"ok"}`.
 - `VERSION` indica la versión instalada. `last-deployed-SHA` y `HEAD` indican el mismo commit, y cada línea de `submodule status` empieza con un espacio (en su revisión fijada).
 - No existe ninguno de los dos archivos de actualización sin resolver (`ls` informa de que ambos están ausentes).
-- La salida incluye `ConditionPathExists=!/etc/dtk/unresolved-deployment` de la configuración complementaria.
+- La salida incluye `ConditionPathExists=!/etc/captua/unresolved-deployment` de la configuración complementaria.
 - `check-stack-health.sh` informa de que la base de datos funciona correctamente y el puerto 5432 escucha en el equipo, en cualquier dirección, y de que el frontend y nginx están en ejecución.
 - El registro no contiene `Cannot start` ni `Traceback`; interpreta cualquier línea `Volume layout:` como indica 3.4. `offsite uploads are on hold` aparece en cada ejecución mientras exista la suspensión.
 - `GET /system/catalogue-backup` (6.3) indica para `held` el valor esperado según el punto del procedimiento y, en un equipo con el enlace, `fisqua.configured` tiene el valor `true` y no hay `config_error`. Desde la versión 0.3.0, una vez fijado el modo (6.2a), `mode_allows`, `images.mode_allows` y, en un equipo con el enlace, `fisqua.mode_allows` tienen el valor `true`.
 - En un equipo con el enlace, el registro no contiene ninguna línea `Fisqua answered HTTP` desde el reinicio. La línea `Fisqua accepted manifest` (9.6) solo aparece después de que un volumen enviado a revisión tenga recepción completa de su copia externa; una línea `Fisqua outbox pass` también puede informar de un volumen rechazado por no ser exportable. Ninguna de las dos aparece mientras exista la suspensión.
 - En un volumen enviado a revisión después de la actualización, la línea de Fisqua debajo de la línea de copia externa muestra `Enviado a Fisqua; a la espera de que Fisqua informe el estado` o un estado de Fisqua (9.4).
-- En un equipo cuyo nombre cambió desde `digitool`: `hostname` imprime `captua`; `getent` imprime una dirección para ambos nombres; `HOST_IP=captua.local` y `CORS_ORIGINS` incluye `http://captua.local` y `http://digitool.local`; `dtk-mdns-alias` tiene los estados `enabled` y `active`; `/etc/dtk/hostname-switch` contiene `state=done`. Desde otra computadora de la misma red, `http://captua.local`, `http://digitool.local` y la dirección IP del equipo permiten abrir la aplicación e iniciar sesión. En un equipo que conservó su nombre, el registro de la actualización indica el motivo (2.6).
+- En un equipo cuyo nombre cambió desde `digitool`: `hostname` imprime `captua`; `getent` imprime una dirección para ambos nombres; `HOST_IP=captua.local` y `CORS_ORIGINS` incluye `http://captua.local` y `http://digitool.local`; `captua-mdns-alias` tiene los estados `enabled` y `active`; `/etc/captua/hostname-switch` contiene `state=done`. Desde otra computadora de la misma red, `http://captua.local`, `http://digitool.local` y la dirección IP del equipo permiten abrir la aplicación e iniciar sesión. En un equipo que conservó su nombre, el registro de la actualización indica el motivo (2.6).
 
 ---
 
@@ -1031,6 +1080,6 @@ sudo cat /etc/dtk/hostname-switch
 
 1. Prepara la tarjeta con `sudo ./scripts/setup.sh`, que asigna el nombre `captua` (`sudo CAPTUA_HOSTNAME=captua-2 ./scripts/setup.sh` para un segundo equipo en un mismo lugar), y después con `sudo ./scripts/install-service.sh`, que también instala la configuración complementaria para las actualizaciones sin resolver (consulta [Preparación y distribución de tarjetas SD](/guia/instalacion/tarjetas-sd/)).
 2. Escribe el archivo de claves y ejecuta `provision-rclone.sh` con `--tenant` y `--dump-recipient` como indica el paso 4. Para un equipo con el enlace a Fisqua, añade `--fisqua-env` y una línea `FISQUA_TOKEN` en el archivo de claves (9.2).
-3. Inicia o reinicia `dtk` y comprueba el resultado como indica 6.3. Desde la versión 0.3.0, si encendiste el equipo antes del paso 2, fija primero su modo (6.2a).
+3. Inicia o reinicia `captua` y comprueba el resultado como indica 6.3. Desde la versión 0.3.0, si encendiste el equipo antes del paso 2, fija primero su modo (6.2a).
 
 Debes asignar la raíz a un volumen nuevo al crearlo, así que el paso 3 no corresponde. Como el bucket no contiene nada anterior al equipo, el paso 5 tampoco corresponde.

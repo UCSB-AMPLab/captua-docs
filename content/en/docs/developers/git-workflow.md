@@ -136,11 +136,11 @@ On a development machine, the stack runs in Docker, and you do not need Node.js 
 
   ```bash
   docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile with-backend down
-  docker volume rm dtk_frontend_node_modules
+  docker volume rm captua_frontend_node_modules
   ./scripts/start-dev.sh
   ```
 
-  The volume name has the Compose project name `dtk` (`name:` in `docker-compose.yml`) as its prefix.
+  The volume name has the Compose project name `captua` (`name:` in `docker-compose.yml`) as its prefix.
 - If the backend's dependencies changed (`requirements.txt`, which moves together with `pixi.toml` and `pixi.lock`), `./scripts/start-dev.sh` rebuilds the backend image with `--build`.
 
 {{< callout type="warning" appearance="simple" >}}

@@ -88,6 +88,6 @@ In **Overview** Captua warns you earlier, under "Needs attention", when little f
 
 ## If the application freezes {#if-the-application-freezes}
 
-Press **Ctrl+Alt+F2**, type `sudo systemctl restart dtk`, and press Enter. **You see no message while Captua is being restarted; this is normal.** Wait until you see the prompt again, which can take a minute or more, then go back to the application with **Ctrl+Alt+F1**.
+Press **Ctrl+Alt+F2**, type `sudo systemctl restart captua`, and press Enter. **You see no message while Captua is being restarted; this is normal.** Wait until you see the prompt again, which can take a minute or more, then go back to the application with **Ctrl+Alt+F1**.
 
-If you see a message saying that `dtk.service` failed, or if the application still doesn't respond, shut the scanner down with the power button (see above) and switch it on again.
+If you see a message saying that `captua.service` failed, or if the application still doesn't respond, shut the scanner down with the power button (see above) and switch it on again.
