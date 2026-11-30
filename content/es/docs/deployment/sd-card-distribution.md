@@ -24,7 +24,7 @@ El navegador llama a la API en `/api`, en el mismo origen que la página, y Ngin
 
 ### 0. Instalar Captua en la tarjeta maestra {#install-captua-on-the-master-card}
 
-Graba en la tarjeta **Raspberry Pi OS (Legacy, 64-bit) Lite**, basado en Debian 12 "Bookworm": es el sistema con el que probamos Captua. La opción "Raspberry Pi OS Lite (64-bit)" de Raspberry Pi Imager instala ahora Debian 13 "Trixie", un sistema con el que todavía no hemos validado Captua. En las opciones de personalización de Imager, usa `pi` como nombre de usuario: `scripts/dtk.service` ejecuta el servicio como `pi` desde `/home/pi/dtk`, y el instalador del quiosco espera ese mismo usuario. Configura allí también la red y SSH (consulta [Qué debe hacer quien recibe la tarjeta](#what-the-recipient-needs-to-do)).
+Graba en la tarjeta **Raspberry Pi OS (Legacy, 64-bit) Lite**, basado en Debian 12 "Bookworm": es el sistema con el que probamos Captua. La opción "Raspberry Pi OS Lite (64-bit)" de Raspberry Pi Imager instala ahora Debian 13 "Trixie", un sistema con el que todavía no hemos validado Captua. En las opciones de personalización de Imager, usa `pi` como nombre de usuario: `scripts/captua.service` ejecuta el servicio como `pi` desde `/home/pi/captua`, y el instalador del quiosco espera ese mismo usuario. Configura allí también la red y SSH (consulta [Qué debe hacer quien recibe la tarjeta](#what-the-recipient-needs-to-do)).
 
 Después, en la Pi, con la cuenta `pi` y conexión a internet, ejecuta:
 
@@ -39,11 +39,11 @@ Cierra la sesión y vuelve a iniciarla, para que la cuenta `pi` tenga los permis
 ```bash
 curl -fsSL https://pixi.sh/install.sh | PIXI_VERSION=v0.73.0 bash
 git config --global url."https://github.com/".insteadOf "git@github.com:"
-git clone --recurse-submodules https://github.com/UCSB-AMPLab/digitization-toolkit-software.git ~/dtk
-cd ~/dtk
+git clone --recurse-submodules https://github.com/UCSB-AMPLab/captua.git ~/captua
+cd ~/captua
 sudo ./scripts/setup.sh
 sudo ./scripts/install-service.sh
-sudo systemctl start dtk
+sudo systemctl start captua
 curl http://localhost:8000/health   # {"status":"ok"}
 curl -I http://localhost            # HTTP 200: la interfaz, a través de nginx
 sudo ./scripts/installkb.sh
@@ -53,7 +53,7 @@ sudo ./scripts/install-kiosk-service.sh
 - La línea `git config` va antes de clonar porque `.gitmodules` registra los submódulos con direcciones SSH (`git@github.com:`) y la Pi no tiene una clave SSH para GitHub: con esa línea, git los descarga por HTTPS. Los repositorios son públicos, así que no necesitas ningún token para clonarlos.
 - La versión de pixi está fijada en `PIXI_VERSION`, en `scripts/setup.sh`: las versiones anteriores no pueden leer el `pixi.lock` del repositorio.
 - `setup.sh` crea `.env` a partir de `.env.example`, construye la imagen del frontend, instala el entorno del backend, asigna el nombre del equipo (paso 1) y aplica las migraciones de la base de datos. Necesita conexión a internet; después, el equipo funciona sin ella.
-- `install-service.sh` instala y habilita `dtk.service` y `dtk-secrets.service`, pero no inicia `dtk`; para eso está la línea `systemctl start`. Las dos líneas `curl` comprueban que el backend y la interfaz responden.
+- `install-service.sh` instala y habilita `captua.service` y `captua-secrets.service`, pero no inicia `captua`; para eso está la línea `systemctl start`. Las dos líneas `curl` comprueban que el backend y la interfaz responden.
 - `installkb.sh` e `install-kiosk-service.sh` configuran el quiosco, es decir, el navegador a pantalla completa en el monitor conectado a la Pi.
 
 ### 1. Asignar un nombre al equipo {#name-the-unit}
@@ -73,7 +73,7 @@ Comprueba el resultado:
 ```bash
 hostname
 # captua
-grep -E '^(HOST_IP|CORS_ORIGINS)=' /home/pi/dtk/.env
+grep -E '^(HOST_IP|CORS_ORIGINS)=' /home/pi/captua/.env
 ```
 
 ### 2. Comprobar que Avahi esté activo {#confirm-avahi-is-running}
@@ -109,7 +109,7 @@ Identifica la tarjeta con `lsblk` y desmonta las particiones de esa tarjeta que 
 
 ```bash
 lsblk
-sudo dd if=/dev/sdX of=dtk-master.img bs=4M status=progress
+sudo dd if=/dev/sdX of=captua-master.img bs=4M status=progress
 ```
 
 **macOS**
@@ -119,7 +119,7 @@ Identifica la tarjeta con `diskutil list`, desmonta sus volúmenes y crea la ima
 ```bash
 diskutil list
 diskutil unmountDisk /dev/diskN
-sudo dd if=/dev/diskN of=dtk-master.img bs=4m
+sudo dd if=/dev/diskN of=captua-master.img bs=4m
 ```
 
 Cuando `dd` termine correctamente, expulsa la tarjeta:
@@ -130,7 +130,7 @@ diskutil eject /dev/diskN
 
 **Windows**
 
-Usa [Win32 Disk Imager](https://sourceforge.net/projects/win32diskimager/). Selecciona el dispositivo de la tarjeta, indica `dtk-master.img` como archivo de destino y presiona **Read**. Comprueba que elegiste la tarjeta correcta.
+Usa [Win32 Disk Imager](https://sourceforge.net/projects/win32diskimager/). Selecciona el dispositivo de la tarjeta, indica `captua-master.img` como archivo de destino y presiona **Read**. Comprueba que elegiste la tarjeta correcta.
 
 {{< callout type="tip" title="Reduce el tamaño de la imagen antes de comprimirla" >}}
 Herramientas como [PiShrink](https://github.com/Drewsif/PiShrink) pueden reducir el archivo `.img` al eliminar de la imagen el espacio que el sistema de archivos no utiliza. Si quieres hacerlo, trabaja sobre la imagen sin comprimir.
@@ -139,13 +139,13 @@ Herramientas como [PiShrink](https://github.com/Drewsif/PiShrink) pueden reducir
 Después de crear la imagen y, si corresponde, reducirla, comprímela:
 
 ```bash
-gzip dtk-master.img
+gzip captua-master.img
 ```
 
-El resultado será `dtk-master.img.gz`. En Windows puedes usar una herramienta de compresión compatible con gzip.
+El resultado será `captua-master.img.gz`. En Windows puedes usar una herramienta de compresión compatible con gzip.
 
 {{< callout type="note" title="Cada equipo genera sus propias claves y contraseñas" >}}
-`dtk-secrets.service`, que instala `install-service.sh`, genera de nuevo `SECRET_KEY`, `DATABASE_PASSWORD` y `BOOTSTRAP_TOKEN` (el token para crear la primera cuenta) en cada equipo físico. El servicio registra el número de serie de la Pi en `/var/lib/dtk/secrets-provenance`. Si grabas una copia de la imagen y la arrancas en otra Pi, el servicio detecta el número de serie distinto y genera claves y contraseñas nuevas antes de iniciar el backend. También cambia la contraseña de Postgres dentro del directorio de datos clonado. No necesitas borrar estas claves y contraseñas de la imagen maestra, y puedes arrancar la tarjeta maestra para probarla antes de crear la imagen.
+`captua-secrets.service`, que instala `install-service.sh`, genera de nuevo `SECRET_KEY`, `DATABASE_PASSWORD` y `BOOTSTRAP_TOKEN` (el token para crear la primera cuenta) en cada equipo físico. El servicio registra el número de serie de la Pi en `/var/lib/captua/secrets-provenance`. Si grabas una copia de la imagen y la arrancas en otra Pi, el servicio detecta el número de serie distinto y genera claves y contraseñas nuevas antes de iniciar el backend. También cambia la contraseña de Postgres dentro del directorio de datos clonado. No necesitas borrar estas claves y contraseñas de la imagen maestra, y puedes arrancar la tarjeta maestra para probarla antes de crear la imagen.
 {{< /callout >}}
 
 {{< callout type="warning" title="Nunca añadas credenciales a `.env` manualmente" >}}
@@ -167,7 +167,7 @@ Antes de crear la imagen maestra, compara `.env` con `.env.example`: no debe con
 {{< callout type="warning" title="Prepara la copia externa y las cuentas en cada equipo, no en la tarjeta maestra" >}}
 Todo lo demás que contiene la tarjeta maestra queda también en cada tarjeta grabada a partir de ella, y la generación por equipo no lo cambia:
 
-- `/var/lib/dtk/offsite.env` y `/var/lib/dtk/rclone.conf`, que `provision-rclone.sh` escribe cuando recibe la clave de la copia externa o el token de Fisqua de un equipo. `setup.sh` ya ejecuta `provision-rclone.sh` sin claves. En la tarjeta maestra no le pases ninguna clave a `provision-rclone.sh`; prepara la copia externa de cada equipo después de grabar su tarjeta, como indica el [paso 4 de Actualizar un equipo](/guia/instalacion/actualizar-un-equipo/#provision-the-offsite-copy-without-restarting).
+- `/var/lib/captua/offsite.env` y `/var/lib/captua/rclone.conf`, que `provision-rclone.sh` escribe cuando recibe la clave de la copia externa o el token de Fisqua de un equipo. `setup.sh` ya ejecuta `provision-rclone.sh` sin claves. En la tarjeta maestra no le pases ninguna clave a `provision-rclone.sh`; prepara la copia externa de cada equipo después de grabar su tarjeta, como indica el [paso 4 de Actualizar un equipo](/guia/instalacion/actualizar-un-equipo/#provision-the-offsite-copy-without-restarting).
 - La base de datos, con todas las cuentas que crees al probar la tarjeta. No crees cuentas en la tarjeta maestra.
 
 Desde la versión siguiente a 0.2.0, si arrancaste la tarjeta antes de preparar su copia externa, el backend pone el equipo en el modo "Solo en el escáner", y cada tarjeta grabada a partir de ella arranca en ese mismo modo. Fija el modo en cada equipo cuando su copia externa esté lista ([Actualizar un equipo, 6.2a](/guia/instalacion/actualizar-un-equipo/#set-the-units-mode)).
@@ -180,11 +180,11 @@ Desde la versión siguiente a 0.2.0, si arrancaste la tarjeta antes de preparar 
 En Linux, graba la imagen en una tarjeta SD nueva. Comprueba que `/dev/sdX` corresponda a la tarjeta de destino: **este paso borra su contenido**. Desmonta las particiones de la tarjeta de destino que estén montadas.
 
 ```bash
-gzip -dc dtk-master.img.gz | sudo dd of=/dev/sdX bs=4M status=progress
+gzip -dc captua-master.img.gz | sudo dd of=/dev/sdX bs=4M status=progress
 sync
 ```
 
-En macOS y Windows, o como alternativa en Linux, abre Raspberry Pi Imager, elige la opción para usar una imagen local y selecciona `dtk-master.img.gz`. Elige la tarjeta de destino y graba la imagen.
+En macOS y Windows, o como alternativa en Linux, abre Raspberry Pi Imager, elige la opción para usar una imagen local y selecciona `captua-master.img.gz`. Elige la tarjeta de destino y graba la imagen.
 
 ---
 
@@ -234,6 +234,6 @@ La página y la API también deben pertenecer al mismo sitio, porque la cookie d
 Cada nombre de equipo mDNS debe ser único en su red. Asigna el nombre de la segunda unidad durante la instalación con `CAPTUA_HOSTNAME=captua-2`, como en el paso 1. En un equipo ya instalado, ejecuta el mismo script manualmente:
 
 ```bash
-sudo /home/pi/dtk/scripts/provision-hostname.sh --name captua-2
-sudo systemctl restart dtk
+sudo /home/pi/captua/scripts/provision-hostname.sh --name captua-2
+sudo systemctl restart captua
 ```

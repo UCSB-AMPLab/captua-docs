@@ -16,7 +16,7 @@ Esta función depende de las operaciones que realiza el sistema operativo sobre 
 
 ## Cómo funciona {#how-it-works}
 
-Mientras una unidad externa esté activa, Captua guarda todas las capturas nuevas en una carpeta `dtk-projects/` de esa unidad. Eso incluye las capturas nuevas de los volúmenes que empezaste en la tarjeta interna, así que las imágenes de esos volúmenes quedan repartidas en dos discos. Las imágenes que ya capturaste se quedan donde están y puedes seguir consultándolas. Para que cada volumen quede en un solo disco, activa la unidad o vuelve al almacenamiento interno entre un volumen y otro, nunca con un volumen a medias. Solo puedes tener una ubicación externa activa a la vez.
+Mientras una unidad externa esté activa, Captua guarda todas las capturas nuevas en una carpeta de proyectos de esa unidad: si la unidad no tiene carpeta de proyectos, Captua crea `captua-projects`; si ya tiene una carpeta `dtk-projects`, Captua la conserva y sigue usándola. Eso incluye las capturas nuevas de los volúmenes que empezaste en la tarjeta interna, así que las imágenes de esos volúmenes quedan repartidas en dos discos. Las imágenes que ya capturaste se quedan donde están y puedes seguir consultándolas. Para que cada volumen quede en un solo disco, activa la unidad o vuelve al almacenamiento interno entre un volumen y otro, nunca con un volumen a medias. Solo puedes tener una ubicación externa activa a la vez.
 
 Si alguien desconecta la unidad activa, o si no está montada, Captua no pasa a guardar en la tarjeta interna: no guarda ninguna captura nueva hasta que un administrador vuelva a conectar y activar la unidad, o hasta que restaure el almacenamiento interno.
 
@@ -100,7 +100,7 @@ La lista de dispositivos muestra las particiones que Captua puede usar. Las part
 
 Presiona **Activar** junto a la partición montada. Captua:
 
-1. Crea un directorio `dtk-projects/` en la unidad, si aún no existe.
+1. Crea un directorio `captua-projects/` en la unidad si esta no tiene una carpeta de proyectos; si ya tiene una carpeta `dtk-projects`, la conserva y sigue usándola.
 2. Usa ese directorio como ubicación activa de los proyectos.
 3. Muestra en la fila del dispositivo una etiqueta verde con la palabra **activo** y el texto **✓ En uso** donde estaba el botón **Activar**, además de un aviso que confirma la ruta activa.
 

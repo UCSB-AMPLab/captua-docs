@@ -10,9 +10,9 @@ source: docs/developers/updating_a_unit.qmd
 
 This guide is for whoever manages a unit. It takes a unit that runs a version before 0.1.0-beta to the current release, through the one-time steps that follow, in the order they must be done. The steps were written for the move to 0.1.0-beta, and this guide calls that update "the 0.1.0-beta install"; they apply to every unit that runs a version before 0.1.0-beta, whichever release `main` now carries. A short version for a new unit is at the end.
 
-The commands assume a unit installed as `scripts/dtk.service` ships: the checkout at `/home/pi/dtk`, the service running as `pi`. Run them over SSH as `pi`.
+The commands assume a unit installed as `scripts/captua.service` ships: the checkout at `/home/pi/captua` (`/home/pi/dtk` before 0.3.3), the service running as `pi`. Run them over SSH as `pi`.
 
-Settings are named `CAPTUA_<X>` in this guide. The older `DTK_<X>` names are still read, and the files on a unit (`.env` and `/var/lib/dtk/offsite.env`) keep the `DTK_` names, because a rollback restores code that reads only those. When both names are set, the `CAPTUA_` name wins.
+Settings are named `CAPTUA_<X>` in this guide. The older `DTK_<X>` names are still read, and from 0.3.3 the files on a unit (`.env` and `/var/lib/captua/offsite.env`) carry the `CAPTUA_` names. When both names are set, the `CAPTUA_` name wins.
 
 ---
 
@@ -21,9 +21,9 @@ Settings are named `CAPTUA_<X>` in this guide. The older `DTK_<X>` names are sti
 ### 1.1 Note the current revision {#note-the-current-revision}
 
 ```bash
-git -C /home/pi/dtk rev-parse HEAD
-git -C /home/pi/dtk submodule status
-sudo cat /var/lib/dtk/backups/last-deployed-SHA
+git -C /home/pi/captua rev-parse HEAD
+git -C /home/pi/captua submodule status
+sudo cat /var/lib/captua/backups/last-deployed-SHA
 ```
 
 `update.sh` returns to the commit in `last-deployed-SHA` if it fails, and records it as the rollback target. With `--no-pull`, which the 0.1.0-beta install uses (2.1), it refuses to start, with nothing changed, when that file is absent, empty, or names a commit not in the checkout: the checkout is already the new code and cannot stand in for it. In that case, before 2.1, write the commit the first command printed:
@@ -32,22 +32,22 @@ sudo cat /var/lib/dtk/backups/last-deployed-SHA
 echo <commit> | sudo tee /var/lib/dtk/backups/last-deployed-SHA
 ```
 
-`/var/lib/dtk/backups/` is root's alone (mode 0700), so reading it needs `sudo`.
+`/var/lib/captua/backups/` is root's alone (mode 0700), so reading it needs `sudo`.
 
 ### 1.2 Check free space {#check-free-space}
 
 ```bash
-df -h / /var/lib/dtk
+df -h / /var/lib/captua
 ```
 
-`update.sh` rebuilds the frontend image, reinstalls the backend environment, and writes a compressed database dump to `/var/lib/dtk/backups/`. It keeps the five newest dumps and deletes older ones.
+`update.sh` rebuilds the frontend image, reinstalls the backend environment, and writes a compressed database dump to `/var/lib/captua/backups/`. It keeps the five newest dumps and deletes older ones.
 
 ### 1.3 The database backup {#the-database-backup}
 
-You do not need to take a backup by hand. `update.sh` takes two `pg_dump`s to `/var/lib/dtk/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz`. The first is a trial while the unit still serves, which checks `pg_dump` and free space before any downtime. The second is taken after the backend has stopped, so nothing saved before the stop is missing from it; once it is verified, the trial is deleted. Each is refused if it is under 100 bytes. The dumps hold every account's password hash, so they are written mode 0600 in a root-only directory. The dumps already on the unit:
+You do not need to take a backup by hand. `update.sh` takes two `pg_dump`s to `/var/lib/captua/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz`. The first is a trial while the unit still serves, which checks `pg_dump` and free space before any downtime. The second is taken after the backend has stopped, so nothing saved before the stop is missing from it; once it is verified, the trial is deleted. Each is refused if it is under 100 bytes. The dumps hold every account's password hash, so they are written mode 0600 in a root-only directory. The dumps already on the unit:
 
 ```bash
-sudo ls -lt /var/lib/dtk/backups/
+sudo ls -lt /var/lib/captua/backups/
 ```
 
 ### 1.4 Stop any interim upload timer {#stop-any-interim-upload-timer}
@@ -144,13 +144,13 @@ git -C /home/pi/dtk submodule foreach --quiet --recursive 'git ls-files -v | gre
 
 ### 2.2 Run `update.sh` outside the SSH session {#run-update.sh-outside-the-ssh-session}
 
-Make sure nobody captures while `update.sh` is running: it stops the service part-way. Only one update or rollback runs at a time: both take the lock `/run/dtk-update.lock`, and a second run is refused with the holder's process id.
+Make sure nobody captures while `update.sh` is running: it stops the service part-way. Only one update or rollback runs at a time: both take the locks `/run/dtk-update.lock` and `/run/captua-update.lock`, and a second run is refused with the holder's process id.
 
 ```bash
-sudo systemd-run --unit=dtk-deploy --collect /home/pi/dtk/scripts/update.sh --yes --no-pull
+sudo systemd-run --unit=captua-deploy --collect /home/pi/dtk/scripts/update.sh --yes --no-pull
 ```
 
-`--no-pull` means that the code was fetched by hand, not that the unit has no network: the update still installs `avahi-utils` from apt for the rename (2.6). On a unit with no network at all, add `--offline`, and the rename waits.
+`--no-pull` means that the code was fetched by hand, not that the unit has no network: the update still installs `avahi-utils` from apt for the rename (2.6). On a unit with no network at all, add `--offline`, and the rename waits. The update to 0.3.3 is the exception: it needs the internet and refuses `--offline` (2.7).
 
 Never run `update.sh` directly in an SSH session. If the connection is lost, the shell sends the script SIGHUP and it stops part-way. Under `systemd-run` it runs as its own transient unit and continues whatever happens to the connection.
 
@@ -169,38 +169,40 @@ With `--no-pull`, `update.sh` installs whatever is checked out, so it checks the
 
 Each refusal says `Nothing has been changed.` The script prints its git commands with `sudo -u pi`; as `pi`, leave that prefix out. The fourth prints `sudo /home/pi/dtk/scripts/rollback-update.sh`.
 
-**Later updates (0.1.x onward).** The script on disk is then already the 0.1.0-beta one, so the ordinary path applies: `sudo systemd-run --unit=dtk-deploy --collect /home/pi/dtk/scripts/update.sh --yes`, which fetches and fast-forwards `main` itself. This holds only while the checkout is on 0.1.0-beta or later. After any rollback to a version before 0.1.0-beta, the script on disk is the old one again, and the next update takes the 2.1 path: fetch and check out by hand, then the new `update.sh` with `--no-pull` (8.4).
+**Later updates (0.1.x onward).** The script on disk is then already the 0.1.0-beta one, so the ordinary path applies: `sudo systemd-run --unit=captua-deploy --collect /home/pi/captua/scripts/update.sh --yes`, which fetches and fast-forwards `main` itself. This holds only while the checkout is on 0.1.0-beta or later. After any rollback to a version before 0.1.0-beta, the script on disk is the old one again, and the next update takes the 2.1 path: fetch and check out by hand, then the new `update.sh` with `--no-pull` (8.4).
 
 ### 2.3 What `update.sh` does {#what-update.sh-does}
 
 In order:
 
 1. Records what is running: the last deployed commit, the frontend image (kept under a `pre-update-<timestamp>` tag), and the backend's `pixi.lock`. These are what it puts back if the update fails.
-2. Without `--no-pull` only (later updates): fetches the branch's upstream and fast-forwards to it, then syncs the submodules. It refuses a branch that cannot be fast-forwarded. Locally modified tracked files are copied to `/var/lib/dtk/local-mods-<timestamp>/` before they are reset; untracked files are never deleted.
+2. Without `--no-pull` only (later updates): fetches the branch's upstream and fast-forwards to it, then syncs the submodules. It refuses a branch that cannot be fast-forwarded. Locally modified tracked files are copied to `/var/lib/captua/local-mods-<timestamp>/` before they are reset; untracked files are never deleted.
 3. Rebuilds the frontend image and runs `pixi install --locked` for the backend. The containers and the backend keep running, but the code and the pixi environment on disk are already the new ones.
 4. Runs `provision-chdk-usb.sh`, `provision-rclone.sh --advisory`, and `provision-hostname.sh --prepare --advisory`. The second installs the pinned rclone if needed and keeps what `offsite.env` already records. Under `--advisory` it never writes a read key. The third installs what the rename needs (2.6).
-5. Takes the trial dump while the unit serves (1.3), and records the rollback target in `/var/lib/dtk/backups/pre-update-SHA`.
-6. Stops `dtk` and checks that no backend process is left, then renames a `digitool` unit to `captua` (2.6).
+5. Takes the trial dump while the unit serves (1.3), and records the rollback target in `/var/lib/captua/backups/pre-update-SHA`.
+6. Stops `captua` and checks that no backend process is left, then renames a `digitool` unit to `captua` (2.6).
 7. Starts the database alone and takes the dump with the backend stopped.
 8. Writes the unresolved record (7.3) and applies the migrations with `pixi run db-upgrade`, then stops the database.
-9. Starts `dtk` and waits up to 300 seconds for the backend to answer `/health`.
+9. Starts `captua` and waits up to 300 seconds for the backend to answer `/health`.
 10. Writes the new commit to `last-deployed-SHA`, removes the unresolved record, and relaunches the kiosk (2.6).
+
+On a unit that still carries the placeholder names, the update to 0.3.3 first gives it the captua names (2.7): it does so right after it has the new code, before the other steps.
 
 What `update.sh` does when one of these steps fails is in step 7.
 
 ### 2.4 Follow it {#follow-it}
 
 ```bash
-journalctl -u dtk-deploy -f
+journalctl -u captua-deploy -f
 ```
 
-The script has finished when it prints `Update complete!` or one of its failure messages. With `--collect`, systemd removes the transient unit when the script ends; `journalctl -u dtk-deploy` still reads its log.
+The script has finished when it prints `Update complete!` or one of its failure messages. With `--collect`, systemd removes the transient unit when the script ends; `journalctl -u captua-deploy` still reads its log.
 
 `Update complete!` is printed only after the backend has answered `/health` (step 9 above). Read its start as well:
 
 ```bash
 curl -s http://localhost:8000/health
-journalctl -u dtk --since "15 min ago" | grep -E "Volume layout:|Cannot start|Traceback"
+journalctl -u captua --since "15 min ago" | grep -E "Volume layout:|Cannot start|Traceback"
 ```
 
 `/health` answers `{"status":"ok"}` only once the backend has finished its start; through nginx the same route is `http://localhost/api/health`. `Cannot start: database schema is out of date` or `Cannot start: the database is unreachable` means the backend refused to serve. For the `Volume layout:` lines, see 3.4.
@@ -219,20 +221,54 @@ From 0.1.0-beta every unit is called `captua` and answers at `http://captua.loca
 
 `update.sh` renames a unit only when its hostname is exactly `digitool` and `.env` has `HOST_IP=digitool.local`. A unit named otherwise by hand is left alone. The work is done by `scripts/provision-hostname.sh`, in two calls:
 
-- Before the stop (`--prepare`): it installs `avahi-utils` from apt if it is missing, the alias script `/usr/local/sbin/dtk-mdns-alias`, its unit `dtk-mdns-alias.service`, the NetworkManager hook `/etc/NetworkManager/dispatcher.d/90-dtk-mdns-alias`, and the drop-in `/etc/systemd/system/dtk.service.d/hostname-repair.conf`. It tries apt under `--no-pull` too, so the 0.1.0-beta install (2.1) renames a unit that can reach apt. Only `update.sh --no-pull --offline` skips apt. When `avahi-utils` cannot be installed, the log says `The rename to captua waits for avahi-utils`, the unit keeps the name `digitool` until an update that can reach apt, and the update goes on.
-- With `dtk` stopped (`--switch`): it writes `127.0.1.1 captua digitool` to `/etc/hosts`, runs `hostnamectl set-hostname captua`, restarts `avahi-daemon`, and starts `dtk-mdns-alias`, which keeps `digitool.local` answering. The alias is still installed in 0.2.0; no release has removed it yet. It then checks that `captua.local` and `digitool.local` both resolve, to one of the unit's own addresses. If either does not, or resolves to another device, it puts the name, `/etc/hosts`, avahi, and the alias back and leaves `.env` as it was. If both do, it sets `HOST_IP=captua.local` in `.env` and adds `http://captua.local` to `CORS_ORIGINS`, keeping `http://digitool.local`.
+- Before the stop (`--prepare`): it installs `avahi-utils` from apt if it is missing, the alias script `/usr/local/sbin/captua-mdns-alias`, its unit `captua-mdns-alias.service`, the NetworkManager hook `/etc/NetworkManager/dispatcher.d/90-captua-mdns-alias`, and the drop-in `/etc/systemd/system/captua.service.d/hostname-repair.conf`. It tries apt under `--no-pull` too, so the 0.1.0-beta install (2.1) renames a unit that can reach apt. Only `update.sh --no-pull --offline` skips apt. When `avahi-utils` cannot be installed, the log says `The rename to captua waits for avahi-utils`, the unit keeps the name `digitool` until an update that can reach apt, and the update goes on.
+- With `captua` stopped (`--switch`): it writes `127.0.1.1 captua digitool` to `/etc/hosts`, runs `hostnamectl set-hostname captua`, restarts `avahi-daemon`, and starts `captua-mdns-alias`, which keeps `digitool.local` answering. The alias is still installed in 0.2.0; no release has removed it yet. It then checks that `captua.local` and `digitool.local` both resolve, to one of the unit's own addresses. If either does not, or resolves to another device, it puts the name, `/etc/hosts`, avahi, and the alias back and leaves `.env` as it was. If both do, it sets `HOST_IP=captua.local` in `.env` and adds `http://captua.local` to `CORS_ORIGINS`, keeping `http://digitool.local`.
 
 Neither call can make the update fail. A rename that does not happen prints `⚠ The rename to captua did not finish`, and the unit keeps working as `digitool`.
 
-A power cut in the middle of the rename is handled at the next start of `dtk`: the drop-in runs `provision-hostname.sh --repair`. If the hostname had already changed, it writes the `127.0.1.1 captua digitool` line again, starts the alias, and checks both names as the rename does. When both resolve to the unit it finishes `.env` and records the rename as done; when `captua.local` answers from another device it undoes the rename; when the names do not answer yet (no network at boot) it finishes `.env` and leaves the record pending for the next start. If the hostname is still `digitool`, it undoes the rename; if it has since been set by hand to another name (`--name`), it keeps that name and removes the record. An undo puts `/etc/hosts` back only once the hostname is `digitool` again; if `hostnamectl` fails, everything stays as it is for the next start to try. A unit called `captua` whose `.env` still has `HOST_IP=digitool.local` is finished the same way, whatever the record says. The repair also removes the temporary files a power cut can leave next to `.env`, `/etc/hosts`, and the record.
+A power cut in the middle of the rename is handled at the next start of `captua`: the drop-in runs `provision-hostname.sh --repair`. If the hostname had already changed, it writes the `127.0.1.1 captua digitool` line again, starts the alias, and checks both names as the rename does. When both resolve to the unit it finishes `.env` and records the rename as done; when `captua.local` answers from another device it undoes the rename; when the names do not answer yet (no network at boot) it finishes `.env` and leaves the record pending for the next start. If the hostname is still `digitool`, it undoes the rename; if it has since been set by hand to another name (`--name`), it keeps that name and removes the record. An undo puts `/etc/hosts` back only once the hostname is `digitool` again; if `hostnamectl` fails, everything stays as it is for the next start to try. A unit called `captua` whose `.env` still has `HOST_IP=digitool.local` is finished the same way, whatever the record says. The repair also removes the temporary files a power cut can leave next to `.env`, `/etc/hosts`, and the record.
 
 A failed update, and a rollback, restore the code but not the name. The code before 0.1.0-beta works under it: its frontend calls `http://${HOST_IP}/api`, now `http://captua.local/api`, which resolves, and `CORS_ORIGINS` lists both names, so a page opened as `digitool.local` can call it.
 
-Once the new version answers `/health`, `update.sh` ends the kiosk's `cage` (only `pi`'s), and the tty1 autologin relaunches it from the new `start-kiosk.sh`, on `http://localhost`. That is a new origin for the browser, so the kiosk asks for a login once. `update.sh --resolve-forward` (7.4) relaunches it the same way once it has started `dtk`, and a rollback relaunches it on the restored version's address. Chromium's profile lock, `~/.config/chromium/SingletonLock`, names the hostname it was taken under, and Chromium refuses a profile locked under another name. The rename points the running kiosk's lock at `captua` (and an undo back at `digitool`), so that the next Chromium, started by whichever `start-kiosk.sh` is on disk after an update, a restore or a rollback, can take it over. The kiosk user is read from the tty1 autologin that `install-kiosk-service.sh` sets up. Before it starts Chromium, the 0.1.0-beta `start-kiosk.sh` also removes `SingletonLock`, `SingletonCookie`, and `SingletonSocket`, unless a Chromium of `pi`'s is still running.
+Once the new version answers `/health`, `update.sh` ends the kiosk's `cage` (only `pi`'s), and the tty1 autologin relaunches it from the new `start-kiosk.sh`, on `http://localhost`. That is a new origin for the browser, so the kiosk asks for a login once. `update.sh --resolve-forward` (7.4) relaunches it the same way once it has started `captua`, and a rollback relaunches it on the restored version's address. Chromium's profile lock, `~/.config/chromium/SingletonLock`, names the hostname it was taken under, and Chromium refuses a profile locked under another name. The rename points the running kiosk's lock at `captua` (and an undo back at `digitool`), so that the next Chromium, started by whichever `start-kiosk.sh` is on disk after an update, a restore or a rollback, can take it over. The kiosk user is read from the tty1 autologin that `install-kiosk-service.sh` sets up. Before it starts Chromium, the 0.1.0-beta `start-kiosk.sh` also removes `SingletonLock`, `SingletonCookie`, and `SingletonSocket`, unless a Chromium of `pi`'s is still running.
 
 Two units on one network that are both called `digitool` cannot both become `captua`: the second one's check finds `captua.local` answering from the first and undoes its rename. Give it its own name by hand, as in [SD Card Distribution](/docs/deployment/sd-card-distribution/), troubleshooting; its update then leaves it alone.
 
 ---
+
+### 2.7 The update to 0.3.3: the name replaces the placeholder {#the-update-to-0.3.3}
+
+Until 0.3.2, a unit's service, folders and settings carried a placeholder, `dtk`. The first update to 0.3.3 gives them the name `captua`:
+
+| Before 0.3.3 | From 0.3.3 |
+|---|---|
+| the service `dtk` | `captua` |
+| `/home/pi/dtk` | `/home/pi/captua` |
+| `/var/lib/dtk` | `/var/lib/captua` |
+| `/etc/dtk`, `/var/log/dtk` | `/etc/captua`, `/var/log/captua` |
+| settings named `DTK_…` | `CAPTUA_…` |
+
+On a unit that is still on 0.3.2 or earlier, run the commands on this page with the names in the left column.
+
+**Before you run it**
+
+- The unit needs the internet: the update installs the backend's environment again in the new folder.
+- Nobody may be capturing. Captua is stopped for a few minutes.
+
+**Run it** as any other update (2.2 or "Later updates"), from `/home/pi/dtk`. It is the last command you run under that name.
+
+**What the update does.** It renames everything in place and copies no image. It records each step in `/var/lib/captua-rename`. When the renaming ends, it prints `The unit carries the captua names.` and goes on with the steps in 2.3.
+
+**If it refuses.** The update checks everything before its first change, and when it refuses, nothing has changed. It names the reason:
+
+- the checkout has changed files, or is not at the installed version;
+- a project rename, an adoption of captures or a volume layout was left unfinished;
+- the settings name a data folder other than the standard one;
+- the unit has no internet, or the run has `--offline`.
+
+**If it is interrupted.** Run the same command again, from whichever of the two folders exists. The update continues from the step where it stopped.
+
+**Afterwards.** Restart Captua with `sudo systemctl restart captua` and read its log with `journalctl -u captua`.
 
 ## 3. Give each volume its stem, then restart {#give-each-volume-its-stem-then-restart}
 
@@ -252,35 +288,35 @@ Setting a stem moves no file. The backend writes new captures into the volume to
 
 ### 3.2 Preview the move (optional) {#preview-the-move-optional}
 
-`python -m app.core.volume_layout --dry-run` prints, as JSON, what the next start would move, and writes nothing. It needs the database up and the backend stopped, so stop `dtk`, start the database alone, run it, and stop the database again (verify on a test unit):
+`python -m app.core.volume_layout --dry-run` prints, as JSON, what the next start would move, and writes nothing. It needs the database up and the backend stopped, so stop `captua`, start the database alone, run it, and stop the database again (verify on a test unit):
 
 ```bash
-sudo systemctl stop dtk
-sudo docker compose -f /home/pi/dtk/docker-compose.yml -f /home/pi/dtk/docker-compose.pi.yml up -d db
-sudo docker compose -f /home/pi/dtk/docker-compose.yml -f /home/pi/dtk/docker-compose.pi.yml exec -T db pg_isready
-cd /home/pi/dtk/backend
+sudo systemctl stop captua
+sudo docker compose -f /home/pi/captua/docker-compose.yml -f /home/pi/captua/docker-compose.pi.yml up -d db
+sudo docker compose -f /home/pi/captua/docker-compose.yml -f /home/pi/captua/docker-compose.pi.yml exec -T db pg_isready
+cd /home/pi/captua/backend
 pixi run python -m app.core.volume_layout --dry-run > ~/volume-layout-dry-run.json
-sudo docker compose -f /home/pi/dtk/docker-compose.yml -f /home/pi/dtk/docker-compose.pi.yml down --remove-orphans
+sudo docker compose -f /home/pi/captua/docker-compose.yml -f /home/pi/captua/docker-compose.pi.yml down --remove-orphans
 ```
 
-Repeat `pg_isready` until it reports that the server is accepting connections. The command exits with `1` when `failed` is not empty and with `2` when it refuses (a journal it cannot complete). Do not start `dtk` again here; 3.3 does.
+Repeat `pg_isready` until it reports that the server is accepting connections. The command exits with `1` when `failed` is not empty and with `2` when it refuses (a journal it cannot complete). Do not start `captua` again here; 3.3 does.
 
 ### 3.3 Restart so the backend moves the files {#restart-so-the-backend-moves-the-files}
 
 ```bash
-sudo systemctl restart dtk
+sudo systemctl restart captua
 ```
 
 Do not restart until every stem is right: from this start on, the files of each volume with a stem are in `<stem>/`, and rolling back no longer returns the unit to a usable state (8.3).
 
-At every start, before it serves, the backend moves the existing files of each volume with a stem from the name-based layout into `<stem>/captures/`, `<stem>/previews/`, and `<stem>/thumbnails/`. It works one volume at a time, through a journal in `/var/lib/dtk/volume-layout.journal`, and completes an interrupted batch at the next start. Once every volume with a stem is in place, it moves nothing.
+At every start, before it serves, the backend moves the existing files of each volume with a stem from the name-based layout into `<stem>/captures/`, `<stem>/previews/`, and `<stem>/thumbnails/`. It works one volume at a time, through a journal in `/var/lib/captua/volume-layout.journal`, and completes an interrupted batch at the next start. Once every volume with a stem is in place, it moves nothing.
 
 The backend already moved the files of volumes that had a stem before the update, when `update.sh` started it.
 
 ### 3.4 Read the `Volume layout:` lines {#read-the-volume-layout-lines}
 
 ```bash
-journalctl -u dtk --since "15 min ago" | grep "Volume layout:"
+journalctl -u captua --since "15 min ago" | grep "Volume layout:"
 ```
 
 The summary line is written only when something was moved, adopted, or completed. A restart after giving stems to volumes with files, with no summary line, needs checking.
@@ -312,7 +348,7 @@ The skip reasons:
 | `stem_dir_is_project_tree` | `<stem>/` is a live project directory. |
 | `stem_dir_outside_projects_root` | `<stem>/` resolves outside the projects root. |
 | `no_stem` | The stored stem is not a valid stem. |
-| `outside_storage`, `outside_projects_root` | The row's path is not under the active projects root. Uploads made before this layout, under `/var/lib/dtk/uploads/`, stay there and are reported this way. |
+| `outside_storage`, `outside_projects_root` | The row's path is not under the active projects root. Uploads made before this layout, under `/var/lib/captua/uploads/`, stay there and are reported this way. |
 | `missing` | The row's file is gone and no file in `captures/` matches its capture-time sha256. |
 | `row_changed` | The row changed while the move was being planned. |
 
@@ -324,7 +360,7 @@ The journal also holds lines logged at INFO, such as the one for freed files poi
 
 ### 4.0 Create the upload hold {#create-the-upload-hold}
 
-While `/var/lib/dtk/offsite-hold` exists, nothing is sent offsite:
+While `/var/lib/captua/offsite-hold` exists, nothing is sent offsite:
 
 - the backend uploads and lists no image, and stops a run already under way after the object in progress;
 - the backend takes no catalogue dump;
@@ -335,7 +371,7 @@ The backend checks for the file at the start of each run, so creating or removin
 Create it before provisioning, or before step 2 on a unit whose `offsite.env` already records a remote and a tenant (2.5):
 
 ```bash
-sudo touch /var/lib/dtk/offsite-hold
+sudo touch /var/lib/captua/offsite-hold
 ```
 
 Remove it as the last step (6.2).
@@ -345,8 +381,8 @@ Remove it as the last step (6.2).
 Put the unit's key material in a file only root can read, with an editor:
 
 ```bash
-sudo install -m 0600 /dev/null /root/dtk-offsite-key
-sudo nano /root/dtk-offsite-key
+sudo install -m 0600 /dev/null /root/captua-offsite-key
+sudo nano /root/captua-offsite-key
 ```
 
 with these lines:
@@ -359,7 +395,7 @@ READ_KEY_ID=...
 READ_APP_KEY=...
 ```
 
-`provision-rclone.sh` prints the same file as a heredoc (`sudo sh -c 'cat > /root/dtk-offsite-key' <<'END'`). Typed into an interactive shell, a heredoc's lines, keys included, are saved in that shell's history; an editor keeps them out of it.
+`provision-rclone.sh` prints the same file as a heredoc (`sudo sh -c 'cat > /root/captua-offsite-key' <<'END'`). Typed into an interactive shell, a heredoc's lines, keys included, are saved in that shell's history; an editor keeps them out of it.
 
 | Key | What it is |
 |---|---|
@@ -386,8 +422,8 @@ Never pass a key as an assignment in front of `sudo`: it becomes part of sudo's 
 ### 4.2 Run the provisioning script {#run-the-provisioning-script}
 
 ```bash
-sudo CAPTUA_OFFSITE_KEY_FILE=/root/dtk-offsite-key \
-    /home/pi/dtk/scripts/provision-rclone.sh \
+sudo CAPTUA_OFFSITE_KEY_FILE=/root/captua-offsite-key \
+    /home/pi/captua/scripts/provision-rclone.sh \
     --tenant <tenant> \
     --dump-recipient <age-recipient>
 ```
@@ -399,27 +435,27 @@ sudo CAPTUA_OFFSITE_KEY_FILE=/root/dtk-offsite-key \
 
 Before it probes the bucket, the script checks that `api.backblazeb2.com` answers. Any HTTP answer counts, an error status included; only a connection that cannot be made skips the probes, and the script then says so. The probes are what test the credentials: the script lists the tenant prefix once with the write key and, when this run wrote a read key, once with the read key. A listing that fails prints a warning and does not stop the run. With no tenant recorded, the write probe lists the bucket and the read probe is skipped.
 
-The script writes the rclone config at `/var/lib/dtk/rclone.conf` (the upload remote, and `[b2read]` when a read key is given) and writes `/var/lib/dtk/offsite.env` whole, both `0600` and owned by `pi`. It never replaces an existing credential. It does not start, stop, or restart `dtk`.
+The script writes the rclone config at `/var/lib/captua/rclone.conf` (the upload remote, and `[b2read]` when a read key is given) and writes `/var/lib/captua/offsite.env` whole, both `0600` and owned by `pi`. It never replaces an existing credential. It does not start, stop, or restart `captua`.
 
-If it reports `/var/lib/dtk/rclone.conf already exists and was NOT replaced`, the key material was not used and `offsite.env` was not written, so nothing was recorded, the tenant and the recipient included. Resolve it before step 5: the script prints the command that moves the file aside. Then run the command in 4.2 again, with `--tenant` and `--dump-recipient`; the re-run line the script prints leaves both out, and nothing recorded them.
+If it reports `/var/lib/captua/rclone.conf already exists and was NOT replaced`, the key material was not used and `offsite.env` was not written, so nothing was recorded, the tenant and the recipient included. Resolve it before step 5: the script prints the command that moves the file aside. Then run the command in 4.2 again, with `--tenant` and `--dump-recipient`; the re-run line the script prints leaves both out, and nothing recorded them.
 
 When the run has succeeded, remove the key file:
 
 ```bash
-sudo rm /root/dtk-offsite-key
+sudo rm /root/captua-offsite-key
 ```
 
 ### 4.3 Check what was recorded {#check-what-was-recorded}
 
 ```bash
-sudo sed 's/^DTK_FISQUA_TOKEN=.*/DTK_FISQUA_TOKEN=(not shown)/' /var/lib/dtk/offsite.env
+sudo sed 's/^CAPTUA_FISQUA_TOKEN=.*/CAPTUA_FISQUA_TOKEN=(not shown)/' /var/lib/captua/offsite.env
 ```
 
-The `sed` prints the file with the Fisqua token replaced, so the token does not reach the screen. The file records its keys under their `DTK_` names. It holds `DTK_RCLONE_BIN`, `DTK_OFFSITE_REMOTE`, `DTK_OFFSITE_TENANT`, and `DTK_OFFSITE_DUMP_RECIPIENT`; `DTK_OFFSITE_READ_REMOTE` when a read key was given; `DTK_RCLONE_CONFIG` when the run established the rclone config's path; and `DTK_FISQUA_TOKEN` and `DTK_FISQUA_ENV` on a unit with the link to Fisqua (9.2).
+The `sed` prints the file with the Fisqua token replaced, so the token does not reach the screen. The file records its keys under their `CAPTUA_` names. It holds `CAPTUA_RCLONE_BIN`, `CAPTUA_OFFSITE_REMOTE`, `CAPTUA_OFFSITE_TENANT`, and `CAPTUA_OFFSITE_DUMP_RECIPIENT`; `CAPTUA_OFFSITE_READ_REMOTE` when a read key was given; `CAPTUA_RCLONE_CONFIG` when the run established the rclone config's path; and `CAPTUA_FISQUA_TOKEN` and `CAPTUA_FISQUA_ENV` on a unit with the link to Fisqua (9.2).
 
 ### 4.4 Why nothing uploads yet {#why-nothing-uploads-yet}
 
-The backend reads `.env` and `/var/lib/dtk/offsite.env` once, when its settings are built at import; a key in `offsite.env` wins over the same key in `.env`. The upload and dump schedules are started at boot. The running backend therefore keeps the settings it started with, which have no tenant, and uploads nothing until it is restarted in step 6.
+The backend reads `.env` and `/var/lib/captua/offsite.env` once, when its settings are built at import; a key in `offsite.env` wins over the same key in `.env`. The upload and dump schedules are started at boot. The running backend therefore keeps the settings it started with, which have no tenant, and uploads nothing until it is restarted in step 6.
 
 Each command in step 5 is a new process, which builds its settings at its own start and so reads the new `offsite.env`. That is what lets step 5 list the bucket and record keys before the first upload.
 
@@ -429,13 +465,13 @@ A backend restarted before step 6, by a crash, a reboot, or a power cut, reads t
 
 The backend runs the image uploads, the catalogue dump uploads, and the restores of freed files under one bandwidth cap, `CAPTUA_OFFSITE_BWLIMIT`, passed to rclone as `--bwlimit`. Bucket listings and calls to Fisqua are not capped. The default is `750k`, about 750 KB/s (verify the unit rclone reads), a setting in use over a link of about 12 Mbit/s. For another site, measure the uplink in Mbit/s, divide by 8 for MB/s, and take about half: an uplink of about 25 Mbit/s gives about 3 MB/s, and half of that is `1.5M`.
 
-Set it in `/home/pi/dtk/.env`, under the `DTK_` name the unit's files keep; `provision-rclone.sh` does not write it:
+Set it in `/home/pi/captua/.env`, under the `CAPTUA_` name the unit's files keep; `provision-rclone.sh` does not write it:
 
 ```bash
-DTK_OFFSITE_BWLIMIT=1.5M
+CAPTUA_OFFSITE_BWLIMIT=1.5M
 ```
 
-The backend reads it at start. During an update, set it before step 6, and the restart in 6.1 applies it. Outside an update, restart dtk: `sudo systemctl restart dtk`.
+The backend reads it at start. During an update, set it before step 6, and the restart in 6.1 applies it. Outside an update, restart captua: `sudo systemctl restart captua`.
 
 ---
 
@@ -444,11 +480,11 @@ The backend reads it at start. During an update, set it before step 6, and the r
 Run each command first without `--apply`, which writes nothing and prints the report as JSON, and then with `--apply`. Run them as `pi`, from `backend/`, where the backend finds `../.env`:
 
 ```bash
-cd /home/pi/dtk/backend
+cd /home/pi/captua/backend
 pixi run python -m app.core.image_upload <command> ... [--apply]
 ```
 
-Exit codes: `0` with the report; `2` with `error: <reason>`, or with a usage message for a mistyped command; `1` with a Python traceback for any other failure. The database must be up, so leave `dtk` running.
+Exit codes: `0` with the report; `2` with `error: <reason>`, or with a usage message for a mistyped command; `1` with a Python traceback for any other failure. The database must be up, so leave `captua` running.
 
 The reports can be long. Send each to a file and read it there:
 
@@ -459,12 +495,12 @@ pixi run python -m app.core.image_upload adopt-map /path/to/map.json > ~/adopt-m
 `adopt`, `adopt-map`, and `backfill-preview-digests` hash the files on the card in the dry run as well as with `--apply`, so both runs take time on a large volume, and an SSH disconnect stops them. Under `systemd-run` they survive a disconnect. Send the report to a file, truncated at each run, and errors to the journal (verify the form on a test unit):
 
 ```bash
-sudo systemd-run --unit=dtk-adopt --collect --uid=pi \
-    --working-directory=/home/pi/dtk/backend \
+sudo systemd-run --unit=captua-adopt --collect --uid=pi \
+    --working-directory=/home/pi/captua/backend \
     --property=StandardOutput=truncate:/home/pi/adopt-map-<stem>.json \
     --property=StandardError=journal \
     /home/pi/.pixi/bin/pixi run python -m app.core.image_upload adopt-map /path/to/map.json --apply
-journalctl -u dtk-adopt -f
+journalctl -u captua-adopt -f
 ```
 
 ### 5.1 `adopt-map`, once per rename map {#adopt-map-once-per-rename-map}
@@ -544,7 +580,7 @@ It records the sha256 of each RAW preview captured before previews were listed i
 ### 6.1 Restart {#restart}
 
 ```bash
-sudo systemctl restart dtk
+sudo systemctl restart captua
 ```
 
 The backend now reads the tenant and starts both schedules; from 0.3.0 they send nothing until the mode allows it (6.2a). The backend runs each one first `CAPTUA_OFFSITE_BACKUP_DELAY` seconds after the start (300 by default), and again `CAPTUA_OFFSITE_BACKUP_INTERVAL` seconds after each run ends (1800 by default).
@@ -554,7 +590,7 @@ The backend now reads the tenant and starts both schedules; from 0.3.0 they send
 As the last step, remove the hold created in 4.0:
 
 ```bash
-sudo rm /var/lib/dtk/offsite-hold
+sudo rm /var/lib/captua/offsite-hold
 ```
 
 The backend starts uploading at its next scheduled run, with no restart.
@@ -603,7 +639,7 @@ Before it removes any file, the backend recomputes the SHA1 of every file, then 
 
 - **Before the service stop.** It puts the checkout, the submodules, the frontend image, and the pixi environment back to the version still running, and does not restart the service. The database has not been touched.
 - **After the stop, before the new version is started.** It puts back the code and the submodule pins, the frontend image, and the pixi environment. If a migration had begun, it restores the database from the dump taken with the backend stopped, and from no other. It then starts the previous version and reports it online only once the backend answers `/health`. When the new commit is on no remote branch, it is kept as a local branch `failed-update/<timestamp>`.
-- **After the new version has been started.** Nothing is restored automatically: the new version may have saved data. The script stops `dtk`, leaves the unit stopped on the new code and the migrated database, writes the unresolved record, and prints the rollback command with its warning that everything written since the dump is discarded.
+- **After the new version has been started.** Nothing is restored automatically: the new version may have saved data. The script stops `captua`, leaves the unit stopped on the new code and the migrated database, writes the unresolved record, and prints the rollback command with its warning that everything written since the dump is discarded.
 
 Reinstalling the previous pixi environment needs the conda registry when `pixi.lock` changed in the update, unless every package is still in pixi's cache. The script says so when it cannot.
 
@@ -623,14 +659,14 @@ Every line of `submodule status` must begin with a space. Then check the tree as
 
 ### 7.3 The unresolved record {#the-unresolved-record}
 
-When an update cannot leave code and database in agreement, `update.sh` writes `/var/lib/dtk/backups/unresolved-deployment` and creates the flag `/etc/dtk/unresolved-deployment`. A systemd drop-in, `/etc/systemd/system/dtk.service.d/unresolved.conf`, makes `ConditionPathExists=!/etc/dtk/unresolved-deployment` a start condition of `dtk`, so systemd does not start `dtk` while the flag exists, on a restart or a reboot. `install-service.sh` installs the drop-in, and `update.sh` installs it whenever it writes a record.
+When an update cannot leave code and database in agreement, `update.sh` writes `/var/lib/captua/backups/unresolved-deployment` and creates the flag `/etc/captua/unresolved-deployment`. A systemd drop-in, `/etc/systemd/system/captua.service.d/unresolved.conf`, makes `ConditionPathExists=!/etc/captua/unresolved-deployment` a start condition of `captua`, so systemd does not start `captua` while the flag exists, on a restart or a reboot. `install-service.sh` installs the drop-in, and `update.sh` installs it whenever it writes a record.
 
-While the flag exists, `sudo systemctl restart dtk` exits with `0` and does not start `dtk`; `systemctl status dtk` shows the start condition as unmet.
+While the flag exists, `sudo systemctl restart captua` exits with `0` and does not start `captua`; `systemctl status captua` shows the start condition as unmet.
 
-While the record exists, `update.sh` refuses to run. It prints the record, its age, and whether `dtk` has been started since it was written, and names the way forward.
+While the record exists, `update.sh` refuses to run. It prints the record, its age, and whether `captua` has been started since it was written, and names the way forward.
 
 ```bash
-sudo cat /var/lib/dtk/backups/unresolved-deployment
+sudo cat /var/lib/captua/backups/unresolved-deployment
 ```
 
 | `kind` | What happened | What to do |
@@ -640,24 +676,24 @@ sudo cat /var/lib/dtk/backups/unresolved-deployment
 | `restore-failed` | The database was dropped for a restore, and loading the dump failed or was cut off. The database may be empty or partly restored. Also written by a rollback cut off after its drop. | Only the recorded rollback command. `--resolve-forward` refuses this kind. |
 | `restore-refused` | `update.sh` failed after the migration, and refused the restore before anything was dropped (a backend was running, or the start guard could not be put in place). The code is back on the previous commit; the database is as the migration left it. | Only the recorded rollback command. `--resolve-forward` refuses this kind. |
 
-The record names the rollback command in its `rollback-command` line, beginning with `sudo`. Run it under `systemd-run`, as `update.sh` runs: drop the leading `sudo` and prefix the rest with `sudo systemd-run --unit=dtk-rollback --collect`. The rollback ignores SIGHUP only from its database step on, so a lost SSH connection can stop it earlier. For example:
+The record names the rollback command in its `rollback-command` line, beginning with `sudo`. Run it under `systemd-run`, as `update.sh` runs: drop the leading `sudo` and prefix the rest with `sudo systemd-run --unit=captua-rollback --collect`. The rollback ignores SIGHUP only from its database step on, so a lost SSH connection can stop it earlier. For example:
 
 ```bash
-sudo systemd-run --unit=dtk-rollback --collect \
-    /var/lib/dtk/rollback-update.sh --project-root=/home/pi/dtk --yes /var/lib/dtk/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
-journalctl -u dtk-rollback -f
+sudo systemd-run --unit=captua-rollback --collect \
+    /var/lib/captua/rollback-update.sh --project-root=/home/pi/captua --yes /var/lib/captua/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
+journalctl -u captua-rollback -f
 ```
 
 A successful rollback removes the record and the flag. If the rollback refuses because the checkout has modified files, clear them first.
 
-**A flag without a record.** `update.sh` refuses, and `dtk` does not start. Find out which version the code is on and whether the database matches it (the failed run's output, `systemctl status dtk`). When they agree, remove the flag: `sudo rm /etc/dtk/unresolved-deployment`.
+**A flag without a record.** `update.sh` refuses, and `captua` does not start. Find out which version the code is on and whether the database matches it (the failed run's output, `systemctl status captua`). When they agree, remove the flag: `sudo rm /etc/captua/unresolved-deployment`.
 
 ### 7.4 `update.sh --resolve-forward [--no-start]`
 
 Use it to keep the version that failed, once the cause is fixed and you would rather not discard what it saved. Use the rollback (step 8) to return to the previous version.
 
 ```bash
-sudo systemd-run --unit=dtk-deploy --collect /home/pi/dtk/scripts/update.sh --resolve-forward
+sudo systemd-run --unit=captua-deploy --collect /home/pi/captua/scripts/update.sh --resolve-forward
 ```
 
 It changes nothing until every check passes:
@@ -665,10 +701,10 @@ It changes nothing until every check passes:
 - `HEAD` is exactly the record's `failed-commit`;
 - no tracked file is modified;
 - every submodule is on its pin, and the checked-out submodule commits and any staged pointers match the gitlinks `HEAD` records;
-- `dtk` and every backend process are stopped;
+- `captua` and every backend process are stopped;
 - with only the database container running, the database's `alembic_version` equals the migration head of the backend checked out.
 
-Then it writes the commit to `last-deployed-SHA`, removes the record and the flag, starts `dtk`, waits for `/health`, and relaunches the kiosk (2.6). With `--no-start` it records the version and leaves the unit stopped, so that a fixed commit can then be deployed with an ordinary update. It refuses the `restore-failed` and `restore-refused` kinds, and refuses to run when there is no record.
+Then it writes the commit to `last-deployed-SHA`, removes the record and the flag, starts `captua`, waits for `/health`, and relaunches the kiosk (2.6). With `--no-start` it records the version and leaves the unit stopped, so that a fixed commit can then be deployed with an ordinary update. It refuses the `restore-failed` and `restore-refused` kinds, and refuses to run when there is no record.
 
 ---
 
@@ -676,20 +712,20 @@ Then it writes the commit to `last-deployed-SHA`, removes the record and the fla
 
 ### 8.0 Before you roll back {#before-you-roll-back}
 
-If `/var/lib/dtk/backups/unresolved-deployment` exists, run the rollback command it records, under `systemd-run` as in 7.3: the rollback refuses any other commit or dump while the record exists. Otherwise:
+If `/var/lib/captua/backups/unresolved-deployment` exists, run the rollback command it records, under `systemd-run` as in 7.3: the rollback refuses any other commit or dump while the record exists. Otherwise:
 
 ```bash
-sudo ls -lt /var/lib/dtk/backups/
-sudo cat /var/lib/dtk/backups/pre-update-SHA
-journalctl -u dtk-deploy | grep -A1 "Backing up the database with the backend stopped, to:"
+sudo ls -lt /var/lib/captua/backups/
+sudo cat /var/lib/captua/backups/pre-update-SHA
+journalctl -u captua-deploy | grep -A1 "Backing up the database with the backend stopped, to:"
 ```
 
 The last command gives the dump this update took with the backend stopped. Check that it is in the listing and that `pre-update-SHA` names the commit `last-deployed-SHA` held in 1.1, or the one written into it there. Name that dump on the command line rather than relying on the newest one:
 
 ```bash
-sudo systemd-run --unit=dtk-rollback --collect \
-    /home/pi/dtk/scripts/rollback-update.sh --yes /var/lib/dtk/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
-journalctl -u dtk-rollback -f
+sudo systemd-run --unit=captua-rollback --collect \
+    /home/pi/captua/scripts/rollback-update.sh --yes /var/lib/captua/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
+journalctl -u captua-rollback -f
 ```
 
 `--yes` is required for the same reason as in 2.2: with no terminal, the script aborts at its confirmation. With `--yes` it drops and restores the database without asking. The rollback takes the same lock as `update.sh` (2.2).
@@ -697,8 +733,8 @@ journalctl -u dtk-rollback -f
 If the rollback stops part-way, run it again from the copy it keeps outside the checkout:
 
 ```bash
-sudo systemd-run --unit=dtk-rollback --collect \
-    /var/lib/dtk/rollback-update.sh --project-root=/home/pi/dtk --yes /var/lib/dtk/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
+sudo systemd-run --unit=captua-rollback --collect \
+    /var/lib/captua/rollback-update.sh --project-root=/home/pi/captua --yes /var/lib/captua/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
 ```
 
 At the first start after a rollback, `start.sh` runs `pixi run start`, which may reinstall the pixi environment for the restored lock file; that needs the network.
@@ -707,11 +743,11 @@ At the first start after a rollback, `start.sh` runs `pixi run start`, which may
 
 Before the script changes anything, it checks whether the restored catalogue would point at files that are not there:
 
-- It reads every image path in the backup and looks for the file on disk, resolving a relative path as the backend does, against `/home/pi/dtk/backend`. A master freed to offsite storage is not counted. A volume with any image missing is at risk.
-- It asks the current database for volumes with a stem, and counts only those whose stem directory exists. It looks under the projects root named in `/var/lib/dtk/storage-override.json` and under the default root (`PROJECTS_ROOT`, or `<CAPTUA_DATA_DIR>/projects`); a relative root is resolved under `/home/pi/dtk/backend`, as the backend resolves it. A volume with a stem directory that the backup does not have is at risk: it would be gone from the catalogue, its files left in the directory.
+- It reads every image path in the backup and looks for the file on disk, resolving a relative path as the backend does, against `/home/pi/captua/backend`. A master freed to offsite storage is not counted. A volume with any image missing is at risk.
+- It asks the current database for volumes with a stem, and counts only those whose stem directory exists. It looks under the projects root named in `/var/lib/captua/storage-override.json` and under the default root (`PROJECTS_ROOT`, or `<CAPTUA_DATA_DIR>/projects`); a relative root is resolved under `/home/pi/captua/backend`, as the backend resolves it. A volume with a stem directory that the backup does not have is at risk: it would be gone from the catalogue, its files left in the directory.
 - If the backup's image or record rows cannot be read, every volume with a stem directory is listed, and the message says some of them may be safe.
 
-If any volume is at risk, the script refuses with nothing changed and writes the list to `/var/lib/dtk/backups/rollback-stems-at-risk`, root's and mode 0600. The file begins with `#` header lines (the dump, whether the loss was accepted, how the dump was checked), then a tab-separated table with the columns `id`, `name`, `filename_stem`, `images_missing`, `images_total`, and `example`. The message begins:
+If any volume is at risk, the script refuses with nothing changed and writes the list to `/var/lib/captua/backups/rollback-stems-at-risk`, root's and mode 0600. The file begins with `#` header lines (the dump, whether the loss was accepted, how the dump was checked), then a tab-separated table with the columns `id`, `name`, `filename_stem`, `images_missing`, `images_total`, and `example`. The message begins:
 
 ```text
 ✗ Restoring this backup may cut volumes off from their files:
@@ -726,7 +762,7 @@ and ends:
 
 With `--accept-lost-stems`, the script goes on, records `accepted: yes` in the list and `lost-stems-accepted:` with the list's path in the record it writes before dropping the database.
 
-The script starts the database container itself if it is not running. It refuses when that fails or a query fails: `✗ Could not check the current database for volumes with a stem directory`. Make the database reachable and run it again: start `dtk`, or, if the unresolved flag keeps `dtk` from starting, start the database container alone (`sudo docker compose -f /home/pi/dtk/docker-compose.yml -f /home/pi/dtk/docker-compose.pi.yml up -d db`). Three states are not refusals: a database that does not exist, which an interrupted restore leaves, holds no volume; a database with no volumes table holds none either; and a schema from before stems has no stem directories. In each, the backup's own images are still checked.
+The script starts the database container itself if it is not running. It refuses when that fails or a query fails: `✗ Could not check the current database for volumes with a stem directory`. Make the database reachable and run it again: start `captua`, or, if the unresolved flag keeps `captua` from starting, start the database container alone (`sudo docker compose -f /home/pi/captua/docker-compose.yml -f /home/pi/captua/docker-compose.pi.yml up -d db`). Three states are not refusals: a database that does not exist, which an interrupted restore leaves, holds no volume; a database with no volumes table holds none either; and a schema from before stems has no stem directories. In each, the backup's own images are still checked.
 
 **The first 0.1.0-beta install.** Once 0.1.0-beta has started and moved files into `<stem>/captures/` (3.3, and for volumes that already had a stem, the start at the end of `update.sh`), the pre-update backup names those files at their old paths. A rollback to it would cut those volumes off, so the guard refuses it. After a failed update with an unresolved record of kind `started-failed`, use `update.sh --resolve-forward` (7.4), not a rollback. A record of kind `migrated-not-restored` means the new version never started, so no file moved for it. After a successful update, install a fixed version with an ordinary update.
 
@@ -734,19 +770,19 @@ No command recovers a volume after an accepted loss yet. A `restore-stem` comman
 
 ### 8.1 What it restores {#what-it-restores}
 
-1. It checks that the checkout is clean and on its pins and that the pre-update commit is present, and stops with the unit still running if not. It keeps a copy of itself at `/var/lib/dtk/rollback-update.sh`.
-2. It stops `dtk`.
-3. It checks out the commit in `/var/lib/dtk/backups/pre-update-SHA` and syncs the submodules to that commit's pins. With no recorded commit, the code is left as it is.
+1. It checks that the checkout is clean and on its pins and that the pre-update commit is present, and stops with the unit still running if not. It keeps a copy of itself at `/var/lib/captua/rollback-update.sh`.
+2. It stops `captua`.
+3. It checks out the commit in `/var/lib/captua/backups/pre-update-SHA` and syncs the submodules to that commit's pins. With no recorded commit, the code is left as it is.
 4. It drops the database and restores the newest `pre-update-*.sql.gz`, or the dump named on the command line.
 5. It puts back the frontend image recorded for the restored version, when the record names it and the image is still on the unit.
-6. It removes the unresolved record and flag, starts `dtk`, relaunches the kiosk, and reports, component by component, whether the pixi environment and the frontend image correspond to the restored version. It does not rebuild the pixi environment; the summary gives the command.
+6. It removes the unresolved record and flag, starts `captua`, relaunches the kiosk, and reports, component by component, whether the pixi environment and the frontend image correspond to the restored version. It does not rebuild the pixi environment; the summary gives the command.
 
-It does not touch `/var/lib/dtk/offsite.env`, the rclone config, the files on the card or the bucket, nor the unit's name (2.6), `.env`, `/etc/hosts`, or avahi.
+It does not touch `/var/lib/captua/offsite.env`, the rclone config, the files on the card or the bucket, nor the unit's name (2.6), `.env`, `/etc/hosts`, or avahi. A rollback of 0.3.3 is the exception for `.env` and `offsite.env` (8.5).
 
 **Move `offsite.env` aside before rolling back past step 4.** Backends from `ba1688e` (16 October 2026) up to, but not including, `2dda6ac` (24 October 2026) read `offsite.env` but do not encrypt the catalogue dump, so they upload it in plain text. No released version is affected (0.0.0-pre.3 predates the range); the dev superproject pins from `60f05b1` (17 October) to `f429ef7` (24 October) are. A rollback target in that range, with `offsite.env` in place, uploads the plaintext catalogue:
 
 ```bash
-sudo mv /var/lib/dtk/offsite.env /var/lib/dtk/offsite.env.aside
+sudo mv /var/lib/captua/offsite.env /var/lib/captua/offsite.env.aside
 ```
 
 ### 8.2 What it loses {#what-it-loses}
@@ -784,6 +820,19 @@ When the unit is updated to 0.1.0-beta again, the backend moves files at its sta
 
 ---
 
+### 8.5 Rolling 0.3.3 back {#rolling-0.3.3-back}
+
+A rollback from 0.3.3 to 0.3.2 also puts the placeholder names back: afterwards the service is `dtk` again, and the folders are `/home/pi/dtk` and `/var/lib/dtk`.
+
+- **It needs the internet.** The rollback installs 0.3.2's environment again, and checks that the package hosts answer before its first change.
+- **It rolls back a completed update only.** If the update to 0.3.3 stopped partway, run the update again first (2.7).
+- **Run it** as in 8.0, from `/home/pi/captua/scripts/rollback-update.sh`, naming the dump under `/var/lib/captua/backups/`.
+- **Besides what 8.1 lists,** this rollback renames the settings in `.env` and `offsite.env` back to `DTK_…`, and the database role back to the one the unit had.
+- **If it is interrupted,** run it again from the copy it keeps, under the name the data folder has at that moment: `/var/lib/captua/rollback-update.sh` or `/var/lib/dtk/rollback-update.sh`. The message it prints when it stops gives the exact command.
+- **What it loses** is what 8.2 lists: records captured on 0.3.3 are not in the restored catalog, and their image files stay on the unit.
+
+After the rollback, the next update to 0.3.3 starts from the beginning.
+
 ## 9. Fisqua {#fisqua}
 
 ### 9.1 When the link is on {#when-the-link-is-on}
@@ -794,13 +843,13 @@ The backend sends each handed-over volume's capture manifest to Fisqua, and asks
 - `CAPTUA_FISQUA_TOKEN` is 64 lowercase hexadecimal characters.
 - `CAPTUA_OFFSITE_TENANT` holds a valid tenant.
 
-Otherwise nothing is queued or sent, and at start the journal has `INFO app.core.fisqua_outbox: Fisqua is not configured; no status poll started`.
+Otherwise nothing is sent, and at start the journal has `INFO app.core.fisqua_outbox: Fisqua is not configured; no status poll started`.
 
 The backend sends manifests only when `CAPTUA_OFFSITE_REMOTE` is also set: the send pass runs inside the image upload schedule, which the backend starts only with a remote and a valid tenant. With a tenant and no remote, the backend queues manifests and never sends them.
 
 From 0.3.0, the link works only while the unit is in "Fisqua" mode (6.2a); in any other mode the backend sends nothing to Fisqua and does not poll it.
 
-The backend reads these settings at start. During an update, set them before step 6, and the restart in 6.1 applies them; outside an update, apply a change with `sudo systemctl restart dtk`. Every call goes over HTTPS with the unit's token. The backend never logs, stores, or returns the token; on the unit it is in `offsite.env`, and in the key file until you remove it.
+The backend reads these settings at start. During an update, set them before step 6, and the restart in 6.1 applies them; outside an update, apply a change with `sudo systemctl restart captua`. Every call goes over HTTPS with the unit's token. The backend never logs, stores, or returns the token; on the unit it is in `offsite.env`, and in the key file until you remove it.
 
 The release number is in the file `VERSION` at the root of the checkout. The backend sends it in each manifest as `systemVersion`: `<release>` when the checkout is on the commit tagged `<release>`, otherwise `<release>+g<first 12 characters of the backend commit>`. The backend reads the tag from the superproject's git files without running git: a tag it can find only inside a pack file, or in `packed-refs` without the fully-peeled line, counts as no tag, and the version is `+g…` even on the tagged commit (verify on a test unit).
 
@@ -813,8 +862,8 @@ FISQUA_TOKEN=<64 lowercase hexadecimal characters>
 ```
 
 ```bash
-sudo CAPTUA_OFFSITE_KEY_FILE=/root/dtk-offsite-key \
-    /home/pi/dtk/scripts/provision-rclone.sh \
+sudo CAPTUA_OFFSITE_KEY_FILE=/root/captua-offsite-key \
+    /home/pi/captua/scripts/provision-rclone.sh \
     --tenant <tenant> \
     --dump-recipient <age-recipient> \
     --fisqua-env production
@@ -822,20 +871,20 @@ sudo CAPTUA_OFFSITE_KEY_FILE=/root/dtk-offsite-key \
 
 - On a unit already provisioned in 4.2, the key file can hold the `FISQUA_TOKEN` line alone, since the original was removed there. The script then keeps the recorded remote and its credential and writes `offsite.env` again with the token and the environment.
 - The script reads the token from the key file and from nowhere else, refuses one that is not 64 lowercase hexadecimal characters without printing it, and refuses it when no tenant or no environment is given or recorded.
-- It writes `DTK_FISQUA_TOKEN` and `DTK_FISQUA_ENV` to `offsite.env`. Both are kept on later runs that do not give them. A changed value of either is applied with a note.
+- It writes `CAPTUA_FISQUA_TOKEN` and `CAPTUA_FISQUA_ENV` to `offsite.env`. Both are kept on later runs that do not give them. A changed value of either is applied with a note.
 - Under `--advisory`, as `update.sh` runs it, the script does not take the token.
 - The script makes no call to Fisqua. The backend learns of a wrong token at its first call: Fisqua answers `401`, and the backend stops sending and polling (9.4). The backend makes its first call to Fisqua only when the first handed-over volume is fully verified offsite, so a wrong token can go unnoticed for hours or days after provisioning.
 
-The backend reads `offsite.env` at start. During an update, run the script before step 6, and the restart in 6.1 applies it. Outside an update, restart dtk. Remove the key file once the script has run:
+The backend reads `offsite.env` at start. During an update, run the script before step 6, and the restart in 6.1 applies it. Outside an update, restart captua. Remove the key file once the script has run:
 
 ```bash
-sudo rm /root/dtk-offsite-key
+sudo rm /root/captua-offsite-key
 ```
 
-Outside an update, restart dtk as well:
+Outside an update, restart captua as well:
 
 ```bash
-sudo systemctl restart dtk
+sudo systemctl restart captua
 ```
 
 ### 9.3 What a handover does {#what-a-handover-does}
@@ -884,7 +933,7 @@ ERROR app.core.fisqua_outbox: Fisqua answered HTTP 400 (version) for this unit's
 
 The volume page and the **Settings** page say why. For a token stop they read `Fisqua does not accept the token configured on this scanner, so Captua has stopped sending volumes to Fisqua and checking their status. Ask whoever manages the scanner to correct CAPTUA_FISQUA_TOKEN and restart Captua.` For reason `version` they read `Fisqua does not read the capture manifests this version of Captua writes, so Captua has stopped sending volumes to Fisqua and checking their status. Ask whoever manages the scanner to update Captua or Fisqua.`
 
-The stop is kept in `/var/lib/dtk/fisqua-config-error.json` and survives restarts. The backend clears the stop when the environment, the tenant (through the base URL built from it, unless `CAPTUA_FISQUA_BASE_URL` is set), `CAPTUA_FISQUA_BASE_URL`, the token, or the installed code changes; the journal then has `INFO app.core.fisqua_outbox: The Fisqua configuration was changed since Fisqua refused it; sending resumes`. The backend reads `offsite.env` at start: during an update, the restart in 6.1 applies a change to it; outside an update, apply it with `sudo systemctl restart dtk`. An update that changes the backend commit or the release also clears a token stop; if the token is still wrong, the backend's next call stops the unit again. The backend also removes a version stop after a retest that Fisqua reads (below).
+The stop is kept in `/var/lib/captua/fisqua-config-error.json` and survives restarts. The backend clears the stop when the environment, the tenant (through the base URL built from it, unless `CAPTUA_FISQUA_BASE_URL` is set), `CAPTUA_FISQUA_BASE_URL`, the token, or the installed code changes; the journal then has `INFO app.core.fisqua_outbox: The Fisqua configuration was changed since Fisqua refused it; sending resumes`. The backend reads `offsite.env` at start: during an update, the restart in 6.1 applies a change to it; outside an update, apply it with `sudo systemctl restart captua`. An update that changes the backend commit or the release also clears a token stop; if the token is still wrong, the backend's next call stops the unit again. The backend also removes a version stop after a retest that Fisqua reads (below).
 
 **The version stop.** While it holds, the backend builds no manifest except the one a retest sends (below). Manifests already built but never sent when the refusal came are put back to be built again under new ids, so their line reads `Waiting for the complete offsite copy before sending to Fisqua`. The installed code, for this stop, is the backend commit and the release in `VERSION`: an update that changes either clears it, and an update that changes neither does not. When it cannot read its commit, the backend removes the stop at every restart. A change of environment, tenant, base URL, or token clears it too, and so does a retest that Fisqua reads (below). Once the stop is removed, the backend hands each volume whose newest manifest was refused for version over again under a new manifest id, as long as none of its records is captured, and logs `INFO app.core.fisqua_outbox: Volume <id> handed to Fisqua again under a new manifest id after a version refusal`.
 
@@ -895,7 +944,7 @@ The stop is kept in `/var/lib/dtk/fisqua-config-error.json` and survives restart
 - The send fails transiently: the stop holds. The backend sends the same manifest, under the same id, at the next retest, and never before the time Fisqua's `Retry-After` gives.
 - Fisqua answers with a configuration error (`token`, `not_found`, or `redirect`): that stop replaces the version stop. The backend does not retest it; it holds until the configuration or the installed code changes (above).
 
-When Fisqua is changed to read the manifests this software writes, the backend resumes sending within six hours plus the time to the next send pass, with nothing done on the unit, provided some volume is handed over and received offsite and none of its records is captured. Otherwise the stop holds until such a volume exists, or until an update or a configuration change removes it. The backend retests nothing while the offsite upload hold (4.0) exists. Removing `/var/lib/dtk/fisqua-config-error.json` by hand is not needed. When an update or a configuration change removes the stop instead, the backend builds again, under the new code and new manifest ids, the manifests the retests built and never sent, and the last retest's manifest when its answer was lost or its send failed.
+When Fisqua is changed to read the manifests this software writes, the backend resumes sending within six hours plus the time to the next send pass, with nothing done on the unit, provided some volume is handed over and received offsite and none of its records is captured. Otherwise the stop holds until such a volume exists, or until an update or a configuration change removes it. The backend retests nothing while the offsite upload hold (4.0) exists. Removing `/var/lib/captua/fisqua-config-error.json` by hand is not needed. When an update or a configuration change removes the stop instead, the backend builds again, under the new code and new manifest ids, the manifests the retests built and never sent, and the last retest's manifest when its answer was lost or its send failed.
 
 The **Settings** page's **Offsite copy** card has a **Fisqua** section with the environment, the last send, and the last status check. `GET /system/catalogue-backup` returns the same under `fisqua`: `configured`, `token_invalid`, `environment`, `config_error`, `held`, `last_send`, and `last_poll`.
 
@@ -962,9 +1011,9 @@ Failures have their own lines: `Sending manifest <id> of volume <id> to Fisqua f
 
 ### 9.7 When nothing arrives in Fisqua {#when-nothing-arrives-in-fisqua}
 
-1. `GET /system/catalogue-backup` (6.3): `fisqua.configured` must be `true`, and from 0.3.0 `fisqua.mode_allows` as well (6.2a). If `token_invalid` is `true`, the token is not 64 lowercase hexadecimal characters. If `configured` is `false` and `token_invalid` is `false`, check that `offsite.env` holds `DTK_FISQUA_TOKEN` (the command in 4.3 shows it as `(not shown)`), and check `DTK_FISQUA_ENV` and `DTK_OFFSITE_TENANT` there. During an update, set any change before step 6, and the restart in 6.1 applies it; outside an update, restart dtk with `sudo systemctl restart dtk`. If `config_error` is set, see the configuration stops in 9.4. For reason `version`, the backend retests every six hours with nothing done on the unit, provided some volume is handed over and received offsite and none of its records is captured; otherwise the stop holds until such a volume exists, or until an update or a configuration change removes it, and the backend retests nothing while the hold exists. `config_error.at` is the time the backend last recorded the stop, which a retest refused for version renews, and `config_error.retest_at` is the time of the last retest whose send failed (`null` otherwise). Both are UTC, written without an offset. The next retest is due six hours after the later of the two. If `held` is `true` and step 5 is complete, remove the hold (6.2); during an update, leave it.
+1. `GET /system/catalogue-backup` (6.3): `fisqua.configured` must be `true`, and from 0.3.0 `fisqua.mode_allows` as well (6.2a). If `token_invalid` is `true`, the token is not 64 lowercase hexadecimal characters. If `configured` is `false` and `token_invalid` is `false`, check that `offsite.env` holds `CAPTUA_FISQUA_TOKEN` (the command in 4.3 shows it as `(not shown)`), and check `CAPTUA_FISQUA_ENV` and `CAPTUA_OFFSITE_TENANT` there. During an update, set any change before step 6, and the restart in 6.1 applies it; outside an update, restart captua with `sudo systemctl restart captua`. If `config_error` is set, see the configuration stops in 9.4. For reason `version`, the backend retests every six hours with nothing done on the unit, provided some volume is handed over and received offsite and none of its records is captured; otherwise the stop holds until such a volume exists, or until an update or a configuration change removes it, and the backend retests nothing while the hold exists. `config_error.at` is the time the backend last recorded the stop, which a retest refused for version renews, and `config_error.retest_at` is the time of the last retest whose send failed (`null` otherwise). Both are UTC, written without an offset. The next retest is due six hours after the later of the two. If `held` is `true` and step 5 is complete, remove the hold (6.2); during an update, leave it.
 2. The volume's line in 9.4. `Waiting for the complete offsite copy…` (the start of the text) means the upload has not verified every object: read the volume's offsite line and the `Image upload run` lines.
-3. The journal: `journalctl -u dtk --since "1 hour ago" | grep -E "Fisqua|Image upload run"`.
+3. The journal: `journalctl -u captua --since "1 hour ago" | grep -E "Fisqua|Image upload run"`.
 4. The backend asks again every ten minutes about a delivered volume that Fisqua reports as `Fisqua does not know this volume yet`, and resends nothing on its own. To send it again, take the volume back from review and send it for review again: the backend queues a new manifest under a new id and sends it once the volume is received. The backend queues a new manifest only while some of the volume's records are in review; taking the volume back returns only those records to captured, and the backend queues nothing for a handover with no captured record.
 
 ## 10. Checks after an update {#checks-after-an-update}
@@ -973,31 +1022,31 @@ Run these on a test unit after every update, and on a unit in service after its 
 
 ```bash
 curl -s http://localhost:8000/health
-sudo cat /var/lib/dtk/backups/last-deployed-SHA
-git -C /home/pi/dtk rev-parse HEAD
-cat /home/pi/dtk/VERSION
-git -C /home/pi/dtk submodule status
-sudo ls /var/lib/dtk/backups/unresolved-deployment /etc/dtk/unresolved-deployment
-systemctl cat dtk | grep ConditionPathExists
-sudo /home/pi/dtk/scripts/check-stack-health.sh
-journalctl -u dtk --since "15 min ago" | grep -E "Volume layout:|Cannot start|Traceback|offsite uploads are on hold|Fisqua"
+sudo cat /var/lib/captua/backups/last-deployed-SHA
+git -C /home/pi/captua rev-parse HEAD
+cat /home/pi/captua/VERSION
+git -C /home/pi/captua submodule status
+sudo ls /var/lib/captua/backups/unresolved-deployment /etc/captua/unresolved-deployment
+systemctl cat captua | grep ConditionPathExists
+sudo /home/pi/captua/scripts/check-stack-health.sh
+journalctl -u captua --since "15 min ago" | grep -E "Volume layout:|Cannot start|Traceback|offsite uploads are on hold|Fisqua"
 hostname
 getent hosts captua.local digitool.local
-grep -E '^(HOST_IP|CORS_ORIGINS)=' /home/pi/dtk/.env
-systemctl is-enabled dtk-mdns-alias; systemctl is-active dtk-mdns-alias
-sudo cat /etc/dtk/hostname-switch
+grep -E '^(HOST_IP|CORS_ORIGINS)=' /home/pi/captua/.env
+systemctl is-enabled captua-mdns-alias; systemctl is-active captua-mdns-alias
+sudo cat /etc/captua/hostname-switch
 ```
 
 - `/health` answers `{"status":"ok"}`.
 - `VERSION` names the release installed. `last-deployed-SHA` and `HEAD` name the same commit, and every line of `submodule status` begins with a space (on its pin).
 - Neither unresolved file exists (`ls` reports both missing).
-- The drop-in's `ConditionPathExists=!/etc/dtk/unresolved-deployment` is listed.
+- The drop-in's `ConditionPathExists=!/etc/captua/unresolved-deployment` is listed.
 - `check-stack-health.sh` reports the database healthy and port 5432 listening on the host, on any address, the frontend running, and nginx running.
 - The journal has no `Cannot start` and no `Traceback`; any `Volume layout:` lines are read as in 3.4. `offsite uploads are on hold` appears at each run while the hold exists.
 - `GET /system/catalogue-backup` (6.3) reports `held` as expected for the point of the procedure, and, on a unit with the link, `fisqua.configured` `true` with no `config_error`. From 0.3.0, `mode_allows`, `images.mode_allows` and, on a unit with the link, `fisqua.mode_allows` are `true` once the mode is set (6.2a).
 - The journal, on a unit with the link, has no `Fisqua answered HTTP` line since the restart. The `Fisqua accepted manifest` line (9.6) appears only after a handed-over volume is received offsite; a `Fisqua outbox pass` line can also report a volume refused as not exportable. Neither appears while the hold exists.
 - On a volume handed over since the update, the Fisqua line under the offsite copy line reads `Sent to Fisqua; waiting for its status` or a status from Fisqua (9.4).
-- On a unit renamed from `digitool`: `hostname` prints `captua`; `getent` prints an address for both names; `HOST_IP=captua.local` and `CORS_ORIGINS` lists `http://captua.local` and `http://digitool.local`; `dtk-mdns-alias` is `enabled` and `active`; `/etc/dtk/hostname-switch` reads `state=done`. From another machine on the same network, `http://captua.local`, `http://digitool.local`, and the unit's IP each load the app and log in. On a unit that kept its name, the update's journal says why (2.6).
+- On a unit renamed from `digitool`: `hostname` prints `captua`; `getent` prints an address for both names; `HOST_IP=captua.local` and `CORS_ORIGINS` lists `http://captua.local` and `http://digitool.local`; `captua-mdns-alias` is `enabled` and `active`; `/etc/captua/hostname-switch` reads `state=done`. From another machine on the same network, `http://captua.local`, `http://digitool.local`, and the unit's IP each load the app and log in. On a unit that kept its name, the update's journal says why (2.6).
 
 ---
 
@@ -1005,6 +1054,6 @@ sudo cat /etc/dtk/hostname-switch
 
 1. Provision the card with `sudo ./scripts/setup.sh`, which names it `captua` (`sudo CAPTUA_HOSTNAME=captua-2 ./scripts/setup.sh` for a second unit at a site), then `sudo ./scripts/install-service.sh`, which also installs the unresolved-update drop-in (see [SD Card Distribution](/docs/deployment/sd-card-distribution/)).
 2. Write the key file and run `provision-rclone.sh` with `--tenant` and `--dump-recipient`, as in step 4. For a unit with the link to Fisqua, add `--fisqua-env` and a `FISQUA_TOKEN` line in the key file (9.2).
-3. Start or restart `dtk` and check as in 6.3. From 0.3.0, set the unit's mode first (6.2a) if the unit was started before step 2.
+3. Start or restart `captua` and check as in 6.3. From 0.3.0, set the unit's mode first (6.2a) if the unit was started before step 2.
 
 A new volume must be given its stem when it is created, so step 3 does not apply, and with nothing in the bucket before the unit, step 5 does not apply either.

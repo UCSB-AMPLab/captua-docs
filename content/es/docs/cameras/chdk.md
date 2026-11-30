@@ -140,7 +140,7 @@ Confirma que la cámara haya cargado CHDK. Una tarjeta sin preparar o mal prepar
 
 **Sigue sin aparecer y no encuentras la causa**
 
-Consulta el registro del backend en `/var/log/dtk/capture_service.log`. El backend omite de la lista las cámaras que no puede usar, sin mostrar allí la causa; el registro es el único lugar que la indica. El backend usa un mismo mensaje para todos los fallos al abrir una cámara. Lee el texto exacto:
+Consulta el registro del backend en `/var/log/captua/capture_service.log`. El backend omite de la lista las cámaras que no puede usar, sin mostrar allí la causa; el registro es el único lugar que la indica. El backend usa un mismo mensaje para todos los fallos al abrir una cámara. Lee el texto exacto:
 
 - **No pudo abrirla y el mensaje indica un problema de permisos** (`access denied` o similar): revisa la regla udev, como explicamos más abajo.
 - **No pudo abrirla y el mensaje indica que el dispositivo está ocupado o que otro proceso ya lo ha reservado:** revisa el proceso que tiene abierta la cámara, como explicamos más abajo.
@@ -149,11 +149,11 @@ Consulta el registro del backend en `/var/log/dtk/capture_service.log`. El backe
 
 **El registro indica un problema de permisos al abrir la cámara y ya comprobaste la tarjeta y el backend**
 
-Revisa la regla udev. Ejecuta `lsusb`: debe mostrar una línea `"Canon, Inc."` por cámara, igual que con gPhoto2. Si `lsusb` la detecta, la conexión física funciona y el problema es de permisos. No vuelvas a ejecutar todo el script de instalación: en un equipo sin conexión útil a la red, ese script detiene los servicios y luego intenta descargar y compilar componentes que necesitan red, aunque el problema solo afecte a las cámaras. Desde la raíz de la copia del proyecto (`/home/pi/dtk`), ejecuta `sudo ./scripts/provision-chdk-usb.sh`. El script instala libusb (un equipo ya instalado ya la tiene) y la regla udev, añade el usuario del equipo al grupo y no toca nada más. Puedes ejecutarlo varias veces sin riesgo. Luego reinicia el backend con `sudo systemctl restart dtk`. Al reiniciar el servicio, el backend usa la pertenencia actualizada del usuario del equipo a los grupos; no necesitas reiniciar todo el equipo.
+Revisa la regla udev. Ejecuta `lsusb`: debe mostrar una línea `"Canon, Inc."` por cámara, igual que con gPhoto2. Si `lsusb` la detecta, la conexión física funciona y el problema es de permisos. No vuelvas a ejecutar todo el script de instalación: en un equipo sin conexión útil a la red, ese script detiene los servicios y luego intenta descargar y compilar componentes que necesitan red, aunque el problema solo afecte a las cámaras. Desde la raíz de la copia del proyecto (`/home/pi/captua`), ejecuta `sudo ./scripts/provision-chdk-usb.sh`. El script instala libusb (un equipo ya instalado ya la tiene) y la regla udev, añade el usuario del equipo al grupo y no toca nada más. Puedes ejecutarlo varias veces sin riesgo. Luego reinicia el backend con `sudo systemctl restart captua`. Al reiniciar el servicio, el backend usa la pertenencia actualizada del usuario del equipo a los grupos; no necesitas reiniciar todo el equipo.
 
 **El registro indica que la cámara está ocupada o reservada**
 
-Reiniciar el backend solo ayuda si el propio backend conserva una reserva de una ejecución anterior que no liberó la cámara correctamente. En ese caso, reiniciar `dtk` la libera. Si otro proceso tiene la cámara, reiniciar `dtk` no lo soluciona: ese proceso conserva la reserva y puede volver a tomar la cámara cuando la reconectes. Busca el proceso que la tiene abierta, por ejemplo comprobando los procesos activos o cuál tiene abierto el nodo del dispositivo, y detén ese proceso concreto.
+Reiniciar el backend solo ayuda si el propio backend conserva una reserva de una ejecución anterior que no liberó la cámara correctamente. En ese caso, reiniciar `captua` la libera. Si otro proceso tiene la cámara, reiniciar `captua` no lo soluciona: ese proceso conserva la reserva y puede volver a tomar la cámara cuando la reconectes. Busca el proceso que la tiene abierta, por ejemplo comprobando los procesos activos o cuál tiene abierto el nodo del dispositivo, y detén ese proceso concreto.
 
 **La cámara no aparece y `lsusb` tampoco la detecta**
 
