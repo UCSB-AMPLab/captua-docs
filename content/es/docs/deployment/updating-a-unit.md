@@ -202,6 +202,8 @@ En un equipo que todavía tiene los nombres provisionales, la actualización a 0
 
 El paso 7 explica qué hace `update.sh` si alguno de estos pasos falla.
 
+Desde 0.4.0, nginx también sirve la página de actualización mientras Captua está detenido. Antes de detener `captua` (paso 6), `update.sh` copia a `/run/captua-nginx-page` la página de actualización instalada, y el contenedor de nginx monta esa carpeta en modo de solo lectura. Mientras la página esté allí y ningún servicio responda detrás de nginx, nginx responde a una solicitud de página con la página de actualización, y a una solicitud bajo `/api`, con 503 y `{"status":"unavailable","detail":"Captua is stopped for an update."}`. `update.sh` elimina la página cuando el backend responde a `/health` (paso 9) o cuando el script termina de cualquier otra forma. `rollback-update.sh` hace lo mismo. La actualización a 0.4.0 es la excepción: mientras Captua está detenido, sigue en funcionamiento el nginx de 0.3.3, que no tiene esa carpeta, y quien abra Captua ve el error de puerta de enlace de nginx.
+
 ### 2.4 Seguir el progreso {#follow-it}
 
 ```bash
@@ -216,6 +218,8 @@ El script solo imprime `Update complete!` después de que el backend haya respon
 curl -s http://localhost:8000/health
 journalctl -u captua --since "15 min ago" | grep -E "Volume layout:|Cannot start|Traceback"
 ```
+
+Desde 0.4.0, cuando el proceso del backend termina por una señal fatal, como ocurre con un fallo en una biblioteca de cámara, Python escribe en el registro de eventos la traza de pila de cada hilo. Léela con `journalctl -u captua`. `start.sh` activa esta opción (`PYTHONFAULTHANDLER=1`) a partir de la actualización. `scripts/captua.service` también la activa, pero ese cambio solo se aplica al archivo de unidad de systemd ya instalado cuando se vuelve a ejecutar `install-service.sh`.
 
 `/health` responde `{"status":"ok"}` solo cuando el backend ha terminado de arrancar. A través de nginx, la misma ruta es `http://localhost/api/health`. Los mensajes `Cannot start: database schema is out of date` o `Cannot start: the database is unreachable` indican que el backend rechazó el inicio del servicio. Para las líneas `Volume layout:`, consulta 3.4.
 
@@ -491,6 +495,32 @@ CAPTUA_OFFSITE_BWLIMIT=1.5M
 
 El backend lo lee al arrancar. Durante una actualización, configúralo antes del paso 6; el reinicio de 6.1 lo aplicará. Fuera de una actualización, reinicia `captua` con `sudo systemctl restart captua`.
 
+### 4.6 Desde Configuración, sin terminal (desde 0.4.0) {#from-settings}
+
+Desde 0.4.0, en lugar de seguir los pasos 4.1 a 4.3, un administrador puede escribir la configuración de la copia externa en **Configuración › Copia externa**, en el panel "Configuración de la copia externa". Esta vía no sigue el orden de esta guía:
+
+- Mientras exista el archivo de suspensión de cargas (4.0), Captua no guarda la configuración y muestra "La copia externa está en pausa en este equipo. Guarda la configuración cuando se reanude."
+- Después de guardar, Captua reinicia el backend, que entonces lee la configuración nueva (4.4).
+- Captua no escribe ninguna clave de lectura ni ningún token de Fisqua. A un equipo vinculado con Fisqua, Fisqua le envía la configuración (9.2), y en ese equipo Captua no permite guardarla.
+
+En ese panel, Captua muestra el bucket, el tenant ("Carpeta de la institución"), el ID de la clave y la clave pública del catálogo que están guardados. Nunca muestra la clave de aplicación. Hay dos formas de escribir la configuración:
+
+- **Desde una memoria USB.** Presiona "Descargar la plantilla" y llénala en un computador. Guárdala con el nombre `captua-offsite.txt` directamente en una memoria USB con formato FAT32 o exFAT, fuera de cualquier carpeta. Conecta la memoria al equipo y móntala en **Configuración › Almacenamiento**. Elígela en "Memoria USB" y presiona "Importar desde una memoria USB". El archivo tiene exactamente una línea `KEY=value` para cada uno de estos valores: `BUCKET_NAME`, `APPLICATION_KEY_ID`, `APPLICATION_KEY`, `TENANT` y `CATALOGUE_PUBLIC_KEY`. Se admiten líneas en blanco y líneas que empiezan por `#`. El archivo no puede ocupar más de 4096 bytes. Captua no importa un archivo que después no podría borrar de la memoria. Cuando la configuración queda guardada, Captua borra el archivo y lo indica. Si no puede borrarlo, muestra "Captua no pudo borrar el archivo de la memoria. Bórralo tú antes de sacar la memoria del equipo."
+- **A mano.** Presiona "Escribir a mano", llena "Bucket", "ID de la clave", "Clave de aplicación", "Carpeta de la institución (TENANT)" y "Clave pública del catálogo", y presiona "Comprobar y guardar".
+
+Captua comprueba cada valor con la misma regla que le aplica `provision-rclone.sh` y rechaza cualquier valor que contenga una clave privada de age. Antes de escribir nada, lista el contenido de `<bucket>/<tenant>` con las claves que recibió. Después ejecuta `provision-rclone.sh` como `pi`, comprueba que con la configuración que quedó guardada en el equipo se puede listar el contenido del bucket y reinicia el backend. Todo esto puede tardar varios minutos. Mientras tanto, Captua muestra "Comprobando el bucket…". Al terminar, Captua muestra "Configuración guardada. Captua se está reiniciando para empezar a usarla." o "El equipo ya tiene esta configuración. Captua no cambió nada."
+
+Captua no guarda la configuración, e indica el motivo, en estos casos:
+
+- el equipo está vinculado con Fisqua;
+- el tenant es distinto del que ya está registrado en este equipo. El tenant no se puede cambiar desde aquí;
+- el ID de la clave es distinto del que está guardado, salvo que esté marcada la casilla "Reemplazar la clave guardada";
+- hay en curso una captura, una tarea de la copia externa o una vinculación con Fisqua;
+- existe el archivo de suspensión de cargas;
+- primero hay que reiniciar el equipo, porque Captua ya ejecutó `provision-rclone.sh` en un intento anterior.
+
+Captua no incluye la clave de aplicación en ninguna respuesta, registro ni entrada de auditoría. Captua anota cada intento de guardar en el registro del sistema como `offsite_settings_saved` o `offsite_settings_refused`.
+
 ---
 
 ## 5. Comandos que debes ejecutar una sola vez {#one-time-commands}
@@ -619,7 +649,7 @@ Este paso corresponde a la versión 0.3.0 y a las posteriores. La versión 0.2.0
 
 Desde esa versión, cada equipo funciona en uno de tres modos: "Solo en el escáner", en el que nada sale del equipo; "Solo copia externa", en el que Captua copia las imágenes y el catálogo al bucket; y "Fisqua", que añade la conexión con Fisqua. El backend fija el modo una sola vez, en el primer arranque de esa versión, según lo que esté configurado en ese momento: "Fisqua" si la conexión con Fisqua está configurada, "Solo copia externa" si lo está la copia externa, y "Solo en el escáner" en cualquier otro caso. En esta guía, el arranque de la actualización (2.2) ocurre antes de que prepares la copia externa (paso 4). Por eso, en la mayoría de los equipos, el backend fija "Solo en el escáner", y el equipo sigue en ese modo después del reinicio de 6.1: el backend no sube nada ni envía nada a Fisqua. Si el `offsite.env` del equipo ya registra un destino remoto y un tenant (2.5), en ese arranque el backend fija "Solo copia externa", o "Fisqua" si la conexión con Fisqua está configurada; en ese caso, solo el archivo de suspensión (4.0) impide las cargas. El backend también fija "Solo en el escáner" en un equipo nuevo o en una tarjeta que arrancaste antes de preparar su copia externa.
 
-Después de 6.2, abre **Configuración** con una cuenta de administrador y, en **Modo del equipo**, elige "Solo copia externa" o "Fisqua". Captua rechaza el cambio, e indica qué falta, en cualquiera de estos casos:
+Después de 6.2, abre **Configuración › Este equipo** con una cuenta de administrador (hasta 0.3.3, **Modo del equipo**) y elige "Solo copia externa" o "Fisqua". Captua rechaza el cambio, e indica qué falta, en cualquiera de estos casos:
 
 - no está configurada la copia externa de las imágenes o la del catálogo (con su destinatario de age)
 - solo para pasar a "Fisqua": no está configurada la conexión con Fisqua, existe el archivo de suspensión de cargas, Captua no logra comunicarse con Fisqua, o Fisqua no acepta el cambio
@@ -761,7 +791,7 @@ sudo systemd-run --unit=captua-rollback --collect \
     /var/lib/captua/rollback-update.sh --project-root=/home/pi/captua --yes /var/lib/captua/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
 ```
 
-En el primer inicio después de una reversión, `start.sh` ejecuta `pixi run start`, que puede reinstalar el entorno de pixi para el archivo de bloqueo restaurado; esto necesita conexión a la red.
+Desde 0.4.0, el script de reversión instala por sí mismo el entorno de pixi para el archivo de bloqueo restaurado, antes de iniciar `captua` (8.1); para cualquier paquete que no esté en la caché de pixi, esto necesita conexión a la red. Con un script de reversión anterior a 0.4.0, en el primer inicio después de la reversión, `start.sh` ejecuta `pixi run start`, que puede reinstalar el entorno de pixi para el archivo de bloqueo restaurado; esto necesita conexión a la red.
 
 ### 8.0a La comprobación de raíces {#a-the-stem-guard}
 
@@ -799,7 +829,10 @@ Todavía no existe ningún comando para recuperar un volumen después de aceptar
 3. Selecciona el commit de `/var/lib/captua/backups/pre-update-SHA` y sincroniza los submódulos con las revisiones fijadas por ese commit. Si no hay un commit registrado, deja el código tal como está.
 4. Elimina la base de datos y restaura la copia `pre-update-*.sql.gz` más reciente o la que indicaste en la línea de comandos.
 5. Restaura la imagen del frontend registrada para la versión restaurada, si el registro la identifica y el equipo todavía la tiene.
-6. Elimina el registro y el indicador de actualización sin resolver, inicia `captua`, vuelve a iniciar el quiosco e informa, componente por componente, si el entorno de pixi y la imagen del frontend corresponden a la versión restaurada. No vuelve a crear el entorno de pixi; el resumen indica el comando necesario.
+6. Si el `backend/pixi.lock` restaurado es distinto del que instaló `update.sh`, ejecuta `pixi install --locked` para ese archivo, como hace `update.sh`. Esto necesita conexión a la red para cualquier paquete que no esté en la caché de pixi.
+7. Elimina el registro y el indicador de actualización sin resolver, inicia `captua`, vuelve a iniciar el quiosco y espera hasta 300 segundos a que el backend responda a `/health`. Después informa, componente por componente, si el entorno de pixi y la imagen del frontend corresponden a la versión restaurada. Nunca vuelve a compilar la imagen del frontend.
+
+En el resumen, para el entorno de pixi, el script escribe `corresponds to the restored version (installed again for the restored backend/pixi.lock)` después del paso 6, o `does NOT correspond: the install for the restored backend/pixi.lock failed; it needs the network when packages are missing from pixi's cache.`, seguido del comando que hay que ejecutar. Si no hay registro de qué imagen del frontend servía la versión restaurada, para el frontend escribe `no record of which image was serving when <commit> was deployed; the image was left as it is.`
 
 No modifica `/var/lib/captua/offsite.env`, la configuración de rclone, los archivos de la tarjeta o del bucket, ni el nombre del equipo (2.6), `.env`, `/etc/hosts` o avahi. La reversión de 0.3.3 es la excepción: sí modifica `.env` y `offsite.env` (8.5).
 
@@ -1079,7 +1112,7 @@ sudo cat /etc/captua/hostname-switch
 ## Un equipo nuevo {#a-new-unit}
 
 1. Prepara la tarjeta con `sudo ./scripts/setup.sh`, que asigna el nombre `captua` (`sudo CAPTUA_HOSTNAME=captua-2 ./scripts/setup.sh` para un segundo equipo en un mismo lugar), y después con `sudo ./scripts/install-service.sh`, que también instala la configuración complementaria para las actualizaciones sin resolver (consulta [Preparación y distribución de tarjetas SD](/guia/instalacion/tarjetas-sd/)).
-2. Escribe el archivo de claves y ejecuta `provision-rclone.sh` con `--tenant` y `--dump-recipient` como indica el paso 4. Para un equipo con el enlace a Fisqua, añade `--fisqua-env` y una línea `FISQUA_TOKEN` en el archivo de claves (9.2).
+2. Escribe el archivo de claves y ejecuta `provision-rclone.sh` con `--tenant` y `--dump-recipient` como indica el paso 4. Para un equipo con el enlace a Fisqua, añade `--fisqua-env` y una línea `FISQUA_TOKEN` en el archivo de claves (9.2). Desde 0.4.0, en un equipo sin el enlace a Fisqua, un administrador puede escribir en cambio la configuración de la copia externa en **Configuración › Copia externa** (4.6).
 3. Inicia o reinicia `captua` y comprueba el resultado como indica 6.3. Desde la versión 0.3.0, si encendiste el equipo antes del paso 2, fija primero su modo (6.2a).
 
 Debes asignar la raíz a un volumen nuevo al crearlo, así que el paso 3 no corresponde. Como el bucket no contiene nada anterior al equipo, el paso 5 tampoco corresponde.

@@ -39,7 +39,7 @@ Use the left Ctrl and Alt keys; the right ones don't work for these shortcuts.
 
 Captua checks the focus with you the first time you open the capture screen after you sign in. Follow the steps in [Check the focus, in Starting the day](/docs/operators/starting-the-day/#check-the-focus-canon-dslr-cameras).
 
-If you leave the switch on AF, the camera takes about 12 seconds longer over each capture and can stop answering. If that happens, Captua may show a warning in the "Camera Controls" panel of the capture screen. Before you start digitizing, look at each camera's lens and check that the switch is on **MF**. Captua tries to turn the flash off. Check that the flash is closed before you start.
+If you leave the switch on AF, the camera takes about 12 seconds longer over each capture and can stop answering. If that happens, Captua may show a warning in the "Camera Controls" panel of the capture screen. Before each capture, Captua reads whether each lens is on AF. If one is, Captua does not capture and shows "A lens is on AF", or "Both lenses are on AF". Click "Cancel", set the switch to **MF**, and capture again. Click "Capture anyway" only to take that one capture with the lens on AF. Before you start digitizing, look at each camera's lens and check that the switch is on **MF**. Captua tries to turn the flash off. Check that the flash is closed before you start.
 
 ## Sending a finished volume for review {#sending-a-finished-volume-for-review}
 

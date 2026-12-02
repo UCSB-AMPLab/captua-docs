@@ -17,7 +17,7 @@ This guide explains how to connect and configure the **Arducam IMX519** camera o
 * Arducam IMX519 Camera Module, SKU: B0371 x 2
 * CSI **22-to-22-pin Ribbon Cable** (15 cm or 20 cm recommended) x 2
 * Raspberry Pi Official Power Supply (5V/3A or higher, 27 W PSU recommended)
-* microSD Card 16 GB with Raspberry Pi OS (Legacy, 64-bit) Lite, Debian 12 "Bookworm", installed. Raspberry Pi Imager's plain "Raspberry Pi OS Lite (64-bit)" entry now installs Debian 13 "Trixie", which Captua has not been validated against.
+* microSD Card 16 GB with Raspberry Pi OS installed: Raspberry Pi OS (Legacy, 64-bit) Lite, Debian 12 "Bookworm", or Raspberry Pi OS Lite (64-bit), Debian 13 "Trixie". On Bookworm, Captua has the preview, the focus and zoom controls and RAW capture. On Trixie, from Captua 0.4.0, Captua captures JPEG images with these cameras and each camera focuses by itself before every capture; there is no preview there.
 
 Initial setup steps for Raspberry Pi OS can be found in the [Raspberry Pi Documentation](https://www.raspberrypi.com/documentation/computers/getting-started.html).
 
@@ -53,7 +53,9 @@ After connecting the cameras, ensure everything is securely in place. Attach any
 
 ## 2. Software Setup {#software-setup}
 
-For this step, we followed the [Arducam IMX519 Software Setup Guide](https://docs.arducam.com/Raspberry-Pi-Camera/Native-camera/16MP-IMX519/), specifically the instructions for Raspberry Pi Bullseye OS 6.1.21 and Later / Bookworm OS.
+**On Trixie**, skip steps 1 to 3: Arducam's packages are not needed. On a Raspberry Pi 5 with Raspberry Pi OS Lite (64-bit), Debian 13 "Trixie", the system's own `rpicam-apps` detect both cameras once the boot configuration of step 4 is in place.
+
+**On Bookworm**, follow all four steps. For this step, we followed the [Arducam IMX519 Software Setup Guide](https://docs.arducam.com/Raspberry-Pi-Camera/Native-camera/16MP-IMX519/), specifically the instructions for Raspberry Pi Bullseye OS 6.1.21 and Later / Bookworm OS.
 
 > **Note on software stacks**: Raspberry Pi’s official `rpicam-apps` are generally preferred for Pi 5, but in our tests they did **not** successfully detect the IMX519. The method below, using Arducam’s packages, worked reliably. Other setups may succeed with `rpicam-apps`, but this guide documents the tested path.
 

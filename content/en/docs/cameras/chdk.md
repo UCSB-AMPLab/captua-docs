@@ -33,13 +33,15 @@ This page applies from Captua 0.1.0-beta onward; an appliance still on an earlie
 From Captua 0.3.0, you don't set the kind of camera in a file. Each time Captua starts, it decides which kind of camera to use, in this order:
 
 1. the kind an administrator chose in **Settings › Cameras**;
-2. the value of `CAMERA_BACKEND` in the `.env` file at the project root, if the file sets it;
+2. the value of `CAMERA_BACKEND` in the `.env` file at the project root, if the file sets it to a kind Captua recognizes;
 3. the kind of the cameras connected at that moment, if they are all of one kind;
 4. the kind Captua used the last time it started.
 
 To use CHDK cameras, connect them and sign in as an administrator. Open **Settings › Cameras** and, under "Kind of camera", choose "Canon A2500 cameras (CHDK)". You can also choose "By the cameras that are connected": at each start, Captua then uses the kind of the cameras connected at that moment. If Captua asks "Restart Captua?", click "Restart Captua"; no one can capture for about a minute.
 
 If `.env` still has a `CAMERA_BACKEND` line for another kind of camera and nobody has chosen a kind in Settings, Captua uses the file's value. Choose the kind in Settings, or remove the line.
+
+From Captua 0.4.0, if `CAMERA_BACKEND` names a kind of camera Captua does not recognize, Captua ignores the value and decides as if the line were not there (steps 3 and 4). It records the value in its log and shows a notice on the capture screen, in **Settings › Cameras**, in **Settings › Diagnostics** and in **Overview**: "The unit's installation settings name a kind of camera Captua does not recognize ("<value>"). Captua did not use that value and chose the kind of camera the same way as when none is set." An administrator sees the link "Choose the kind of camera in Settings"; everyone else sees "Tell the administrator." Correct or remove the line in `.env`. Before 0.4.0, such a value stopped Captua from starting.
 
 On a unit that runs 0.1.0-beta or 0.2.0, make sure the `.env` file has `CAMERA_BACKEND=chdk` and restart the service with `sudo systemctl restart dtk`.
 
@@ -92,7 +94,19 @@ If you have just re-flashed a card, or changed a parity by hand, ask the applian
 
 ## Assigning a camera's parity {#assigning-a-cameras-parity}
 
-There is no dashboard control for this yet — a future release is expected to add one. Today, assigning a page parity is an administrator action taken directly against the appliance's API.
+### From the capture screen {#assigning-from-the-capture-screen}
+
+From Captua 0.4.0, an administrator can give a camera its identity from the capture screen. When a camera has no identity, or shares one with another connected camera and has no USB serial, Captua shows "Captua cannot identify one of the cameras" and lets no one capture.
+
+Signed in as an administrator, you see "Assign an ID to the camera". Click it. Captua writes a page parity and an identity onto that camera's card, reads the cameras again, and then asks which page each camera photographs. Captua chooses the parity: the one already on the card if no other connected camera holds it, otherwise even, otherwise odd. Anyone who is not an administrator sees "Tell the administrator: this camera has to be set up so that Captua can identify it. Until then, no one can capture on this unit."
+
+- If Captua finds no camera it can give an identity to, it shows "Captua cannot assign an ID to the camera from this screen." with the possible reasons. Check that only the unit's two cameras are connected, then click "Reconnect cameras".
+- If another connected camera already has that identity or that page, Captua shows "Captua could not write the ID because another camera already has that ID or is already assigned to the same page. Press "Reconnect cameras" and try again."
+- If the write fails for any other reason, Captua shows "Captua could not write the ID on the camera's card. Check that the camera is on and connected, then try again."
+
+### From the API {#assigning-from-the-api}
+
+To choose a parity yourself, for example to swap two cameras' parities or to repair a cloned card (see Troubleshooting), use the appliance's API. This is an administrator action.
 
 {{< callout type="warning" appearance="simple" >}}
 Logging into the appliance's ordinary web interface does not authorise this. In a browser signed in to the web interface at the same address — the appliance's own browser, which opens `http://localhost`, for instance — the appliance accepts the read-only calls of the API's interactive explorer on that session, but refuses every change it sends, the parity assignment included, with 403 and `"Missing X-Requested-With header"`, until you log in inside the explorer as below. The explorer cannot be used from a laptop on the venue network: port 8000 is open only from the appliance itself and over Tailscale, never from the venue LAN. The API itself is still reachable from the venue LAN through the interface's `/api/` path, and the parity route there, as everywhere, accepts a request only from an administrator.

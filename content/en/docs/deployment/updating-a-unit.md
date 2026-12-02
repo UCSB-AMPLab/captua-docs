@@ -190,6 +190,8 @@ On a unit that still carries the placeholder names, the update to 0.3.3 first gi
 
 What `update.sh` does when one of these steps fails is in step 7.
 
+From 0.4.0, nginx also serves the update page while Captua is stopped. Before it stops `captua` (step 6), `update.sh` copies the installed update page to `/run/captua-nginx-page`, which the nginx container mounts read-only. While the page is there and nothing answers behind nginx, nginx answers a page request with the update page, and a request under `/api` with 503 and `{"status":"unavailable","detail":"Captua is stopped for an update."}`. `update.sh` removes the page once the backend answers `/health` (step 9), or when the script ends in any other way. `rollback-update.sh` does the same. The update to 0.4.0 is the exception: during its stop, the 0.3.3 nginx is still running, without that folder, and anyone who opens Captua sees nginx's gateway error.
+
 ### 2.4 Follow it {#follow-it}
 
 ```bash
@@ -204,6 +206,8 @@ The script has finished when it prints `Update complete!` or one of its failure 
 curl -s http://localhost:8000/health
 journalctl -u captua --since "15 min ago" | grep -E "Volume layout:|Cannot start|Traceback"
 ```
+
+From 0.4.0, when the backend dies on a fatal signal, as a crash in a camera library does, Python writes a stack trace of every thread to the journal. Read it with `journalctl -u captua`. `start.sh` sets this (`PYTHONFAULTHANDLER=1`) from the update on; `scripts/captua.service` sets it too, and reaches the installed unit file only when `install-service.sh` is run again.
 
 `/health` answers `{"status":"ok"}` only once the backend has finished its start; through nginx the same route is `http://localhost/api/health`. `Cannot start: database schema is out of date` or `Cannot start: the database is unreachable` means the backend refused to serve. For the `Volume layout:` lines, see 3.4.
 
@@ -473,6 +477,32 @@ CAPTUA_OFFSITE_BWLIMIT=1.5M
 
 The backend reads it at start. During an update, set it before step 6, and the restart in 6.1 applies it. Outside an update, restart captua: `sudo systemctl restart captua`.
 
+### 4.6 From Settings, without a terminal (from 0.4.0) {#from-settings}
+
+From 0.4.0, an administrator can enter the offsite settings in **Settings › Offsite copy**, under "Offsite settings", in place of 4.1 to 4.3. This path does not fit the order of this guide:
+
+- Captua refuses to save while the upload hold (4.0) exists: "The offsite copy is on hold on this unit. The settings can be saved once the hold is lifted."
+- After a save, Captua restarts the backend, which then reads the new settings (4.4).
+- It writes no read key and no Fisqua token. A unit linked to Fisqua gets its settings from Fisqua (9.2), and Captua refuses the save there.
+
+The card shows the saved bucket, tenant, key ID and catalog public key. It never shows the application key. There are two ways to enter the settings:
+
+- **From a USB stick.** Click "Download the template" and fill it in on a computer. Save it as `captua-offsite.txt` at the top level of a USB stick formatted as FAT32 or exFAT. Plug the stick into the unit and mount it in **Settings › Storage**. Choose it under "USB stick" and click "Import from a USB stick". The file holds one `KEY=value` line for each of `BUCKET_NAME`, `APPLICATION_KEY_ID`, `APPLICATION_KEY`, `TENANT` and `CATALOGUE_PUBLIC_KEY`, each exactly once. Blank lines and lines that start with `#` are allowed. The file is at most 4096 bytes. Captua does not import a file it could not delete from the stick afterwards. After a successful save, Captua deletes the file and says so. If it cannot, it shows "Captua could not delete the file from the stick. Delete it yourself before the stick leaves the unit."
+- **By hand.** Click "Enter by hand", fill in "Bucket", "Key ID", "Application key", "Tenant" and "Catalog public key", and click "Check and save".
+
+Captua checks each value against the rule `provision-rclone.sh` applies to it, and refuses a value that contains an age private key. Before it writes anything, it lists `<bucket>/<tenant>` with the keys given. It then runs `provision-rclone.sh` as `pi`, checks that the unit's own saved configuration can list the bucket, and restarts the backend. While this runs, which can take several minutes, Captua shows "Checking the bucket…". When it ends, Captua shows "Saved. Captua restarts to use the new settings.", or "These are already the unit's settings. Nothing was changed."
+
+Captua refuses the save, and says why, when:
+
+- the unit is linked to Fisqua;
+- the tenant differs from the one the unit already writes under. The tenant cannot be changed here;
+- the key ID differs from the one stored, unless "Replace the stored key" is checked;
+- a capture, an offsite job or a link to Fisqua is in progress;
+- the hold exists;
+- the unit must be restarted first, after an earlier run of `provision-rclone.sh` from Captua.
+
+The application key appears in no response, log or audit entry. Captua records each save in the system log as `offsite_settings_saved` or `offsite_settings_refused`.
+
 ---
 
 ## 5. One-time commands {#one-time-commands}
@@ -601,7 +631,7 @@ This step applies from 0.3.0. 0.2.0 has no unit mode.
 
 From that release, a unit runs in one of three modes: "Scanner only", in which nothing leaves the unit; "Offsite copy only", in which the images and the catalogue are copied to the bucket; and "Fisqua", which adds the link to Fisqua. The backend sets the mode once, at the first start of that release, from what is configured at that start: "Fisqua" when the link to Fisqua is configured, "Offsite copy only" when the offsite copy is, and "Scanner only" otherwise. In this guide the update's start (2.2) comes before the offsite copy is provisioned (step 4), so on most units the backend sets "Scanner only", and the unit stays in that mode after the restart in 6.1: the backend uploads nothing and sends nothing to Fisqua. On a unit whose `offsite.env` already records a remote and a tenant (2.5), that start sets "Offsite copy only", or "Fisqua" when the link to Fisqua is configured; the hold (4.0) is then the only thing that stops uploads. The backend also sets "Scanner only" on a new unit, or a card, started before its offsite copy was provisioned.
 
-After 6.2, open **Settings** with an administrator account and, under **Unit mode**, choose "Offsite copy only" or "Fisqua". Captua refuses the switch, and names each missing item, while the offsite copy or the catalogue's offsite copy (with its age recipient) is not configured. For "Fisqua", Captua also refuses it while the link to Fisqua is not configured, while the offsite hold exists, and when Fisqua cannot be reached or does not accept the switch: Captua tells Fisqua of the switch before it makes it.
+After 6.2, open **Settings › This unit** with an administrator account (until 0.3.3, **Unit mode**) and choose "Offsite copy only" or "Fisqua". Captua refuses the switch, and names each missing item, while the offsite copy or the catalogue's offsite copy (with its age recipient) is not configured. For "Fisqua", Captua also refuses it while the link to Fisqua is not configured, while the offsite hold exists, and when Fisqua cannot be reached or does not accept the switch: Captua tells Fisqua of the switch before it makes it.
 
 Captua keeps on the unit every volume created in "Scanner only" mode: it copies none of their images offsite and sends none of their manifests to Fisqua. When you switch the unit from "Scanner only" to another mode while it keeps such volumes, choose, under **Volumes Captua keeps on this unit**, **Include them** or **Keep them here**. Captua does not change the mode until you choose.
 
@@ -737,7 +767,7 @@ sudo systemd-run --unit=captua-rollback --collect \
     /var/lib/captua/rollback-update.sh --project-root=/home/pi/captua --yes /var/lib/captua/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
 ```
 
-At the first start after a rollback, `start.sh` runs `pixi run start`, which may reinstall the pixi environment for the restored lock file; that needs the network.
+From 0.4.0, the rollback installs the pixi environment for the restored lock file itself, before it starts `captua` (8.1); that needs the network for any package that is not in pixi's cache. With a rollback script from before 0.4.0, `start.sh` runs `pixi run start` at the first start after the rollback, which may reinstall the pixi environment for the restored lock file; that needs the network.
 
 ### 8.0a The stem guard {#a-the-stem-guard}
 
@@ -775,7 +805,10 @@ No command recovers a volume after an accepted loss yet. A `restore-stem` comman
 3. It checks out the commit in `/var/lib/captua/backups/pre-update-SHA` and syncs the submodules to that commit's pins. With no recorded commit, the code is left as it is.
 4. It drops the database and restores the newest `pre-update-*.sql.gz`, or the dump named on the command line.
 5. It puts back the frontend image recorded for the restored version, when the record names it and the image is still on the unit.
-6. It removes the unresolved record and flag, starts `captua`, relaunches the kiosk, and reports, component by component, whether the pixi environment and the frontend image correspond to the restored version. It does not rebuild the pixi environment; the summary gives the command.
+6. When the restored `backend/pixi.lock` differs from the one the update installed, it runs `pixi install --locked` for it, as the update does. This needs the network for any package that is not in pixi's cache.
+7. It removes the unresolved record and flag, starts `captua`, relaunches the kiosk, and waits up to 300 seconds for the backend to answer `/health`. It then reports, component by component, whether the pixi environment and the frontend image correspond to the restored version. It never rebuilds the frontend image.
+
+In the summary, the pixi environment's line reads `corresponds to the restored version (installed again for the restored backend/pixi.lock)` after step 6, or `does NOT correspond: the install for the restored backend/pixi.lock failed; it needs the network when packages are missing from pixi's cache.`, followed by the command to run. When there is no record of the frontend image that served the restored version, the frontend's line reads `no record of which image was serving when <commit> was deployed; the image was left as it is.`
 
 It does not touch `/var/lib/captua/offsite.env`, the rclone config, the files on the card or the bucket, nor the unit's name (2.6), `.env`, `/etc/hosts`, or avahi. A rollback of 0.3.3 is the exception for `.env` and `offsite.env` (8.5).
 
@@ -1053,7 +1086,7 @@ sudo cat /etc/captua/hostname-switch
 ## A new unit {#a-new-unit}
 
 1. Provision the card with `sudo ./scripts/setup.sh`, which names it `captua` (`sudo CAPTUA_HOSTNAME=captua-2 ./scripts/setup.sh` for a second unit at a site), then `sudo ./scripts/install-service.sh`, which also installs the unresolved-update drop-in (see [SD Card Distribution](/docs/deployment/sd-card-distribution/)).
-2. Write the key file and run `provision-rclone.sh` with `--tenant` and `--dump-recipient`, as in step 4. For a unit with the link to Fisqua, add `--fisqua-env` and a `FISQUA_TOKEN` line in the key file (9.2).
+2. Write the key file and run `provision-rclone.sh` with `--tenant` and `--dump-recipient`, as in step 4. For a unit with the link to Fisqua, add `--fisqua-env` and a `FISQUA_TOKEN` line in the key file (9.2). From 0.4.0, a unit without the link to Fisqua can be given its offsite settings in **Settings › Offsite copy** instead (4.6).
 3. Start or restart `captua` and check as in 6.3. From 0.3.0, set the unit's mode first (6.2a) if the unit was started before step 2.
 
 A new volume must be given its stem when it is created, so step 3 does not apply, and with nothing in the bucket before the unit, step 5 does not apply either.

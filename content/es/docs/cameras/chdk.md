@@ -32,13 +32,15 @@ Esta página corresponde a Captua 0.1.0-beta y a las versiones siguientes. Un eq
 Desde Captua 0.3.0, el tipo de cámara no se fija en un archivo. Cada vez que se inicia, Captua decide qué tipo de cámara usar, en este orden:
 
 1. el tipo que un administrador eligió en **Configuración › Cámaras**;
-2. el valor de `CAMERA_BACKEND` en el archivo `.env` de la raíz del proyecto, si el archivo lo define;
+2. el valor de `CAMERA_BACKEND` en el archivo `.env` de la raíz del proyecto, si el archivo lo define con un tipo de cámara que Captua reconoce;
 3. el tipo de las cámaras conectadas en ese momento, si todas son del mismo tipo;
 4. el tipo que Captua usó la última vez que se inició.
 
 Para usar cámaras CHDK, conéctalas e inicia sesión como administrador. Abre **Configuración › Cámaras** y, en "Tipo de cámara", elige "Cámaras Canon A2500 (CHDK)". También puedes elegir "Según las cámaras conectadas": así, en cada inicio, Captua usa el tipo de las cámaras que estén conectadas en ese momento. Si Captua pregunta "¿Reiniciar Captua?", presiona "Reiniciar Captua"; nadie podrá capturar durante alrededor de un minuto.
 
 Si `.env` todavía tiene una línea `CAMERA_BACKEND` para otro tipo de cámara y nadie ha elegido un tipo en Configuración, Captua usa el valor del archivo. Elige el tipo en Configuración o borra esa línea.
+
+Desde Captua 0.4.0, si `CAMERA_BACKEND` indica un tipo de cámara que Captua no reconoce, Captua ignora ese valor y decide como si la línea no existiera (pasos 3 y 4). Además, anota el valor en su registro y muestra un aviso en la pantalla de captura, en **Configuración › Cámaras**, en **Configuración › Diagnóstico** y en **Resumen**: "La configuración de instalación del equipo indica un tipo de cámara que Captua no reconoce ("<valor>"). Captua no usó ese valor y eligió el tipo de cámara de la misma manera que cuando no se indica ninguno." Un administrador ve el enlace "Elige el tipo de cámara en Configuración"; las demás personas ven "Avisa al administrador." Corrige o borra esa línea en `.env`. Antes de la versión 0.4.0, con un valor así Captua no arrancaba.
 
 En un equipo con la versión 0.1.0-beta o la 0.2.0 de Captua, asegúrate de que el archivo `.env` incluya `CAMERA_BACKEND=chdk` y reinicia el servicio con `sudo systemctl restart dtk`.
 
@@ -95,7 +97,19 @@ Si acabas de volver a grabar una tarjeta o de cambiar una paridad manualmente, s
 
 ## Asignar la paridad de una cámara {#assigning-a-cameras-parity}
 
-La interfaz todavía no tiene un control para esta tarea; esperamos incorporarlo en una versión futura. Por ahora, un administrador debe asignar la paridad directamente mediante la API del equipo.
+### Desde la pantalla de captura {#assigning-from-the-capture-screen}
+
+Desde Captua 0.4.0, un administrador puede asignarle a una cámara su identificador desde la pantalla de captura. Si una cámara no tiene identificador, o si tiene el mismo que otra cámara conectada y no tiene número de serie USB, Captua muestra "Captua no puede identificar una de las cámaras" y no deja capturar a nadie.
+
+Si iniciaste sesión como administrador, ves el botón "Asignarle un identificador a la cámara". Presiónalo. Captua escribe una paridad y un identificador en la tarjeta de esa cámara, vuelve a leer las cámaras y luego te pregunta qué página fotografía cada una. La paridad la elige Captua: la que ya está en la tarjeta, si ninguna otra cámara conectada la tiene; si no, par, y si no, impar. Quien no sea administrador ve "Avisa al administrador: tiene que configurar esta cámara para que Captua la pueda identificar. Mientras tanto, nadie puede capturar en este equipo."
+
+- Si Captua no encuentra ninguna cámara a la que pueda asignarle un identificador, muestra "Captua no puede asignarle un identificador a la cámara desde esta pantalla." y los motivos posibles. Revisa que solo estén conectadas las dos cámaras del equipo y presiona "Reconectar cámaras".
+- Si otra cámara conectada ya tiene ese identificador o esa página, Captua muestra "Captua no pudo escribir el identificador porque otra cámara ya tiene ese identificador o ya está asignada a la misma página. Presiona "Reconectar cámaras" y vuelve a intentarlo."
+- Si Captua no puede escribir el identificador por cualquier otro motivo, muestra "Captua no pudo escribir el identificador en la tarjeta de la cámara. Revisa que la cámara esté encendida y conectada, y vuelve a intentarlo."
+
+### Desde la API {#assigning-from-the-api}
+
+Para elegir tú la paridad, por ejemplo para intercambiar las paridades de dos cámaras o para reparar una tarjeta clonada (consulta "Solución de problemas"), usa la API del equipo. Solo un administrador puede hacerlo.
 
 {{< callout type="warning" appearance="simple" >}}
 Iniciar sesión en la interfaz web habitual no autoriza esta operación. Si el navegador ya tiene una sesión en la interfaz web con la misma dirección, por ejemplo el navegador del equipo en `http://localhost`, el explorador interactivo de la API admite consultas de lectura con esa sesión, pero rechaza todos los cambios, incluida la asignación de paridad, con un error 403 y `"Missing X-Requested-With header"`, hasta que inicies sesión dentro del explorador como explicamos a continuación. Tampoco puedes acceder al explorador desde un portátil conectado únicamente a la red local del lugar: el puerto 8000 solo admite conexiones desde el propio equipo o mediante Tailscale. La API sí está disponible desde la red local a través de la ruta `/api/` de la interfaz, pero allí, igual que en el puerto 8000, la ruta de paridad solo acepta solicitudes de un administrador.

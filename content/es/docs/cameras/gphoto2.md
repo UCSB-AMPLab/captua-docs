@@ -42,7 +42,7 @@ Si falta una cámara, vuelve a conectar ambos extremos del cable, apaga la cáma
 
 ## Indicarle a Captua qué cámaras tiene el equipo {#select-the-gphoto2-backend}
 
-A partir de la versión 0.3.0, Captua decide qué tipo de cámara usar cada vez que se inicia: el tipo que un administrador eligió en **Configuración › Cámaras**; si nadie eligió uno, el valor de `CAMERA_BACKEND` en `.env`; si no está definido, el tipo de las cámaras conectadas en ese momento, y, si no, el tipo que usó la última vez que se inició.
+A partir de la versión 0.3.0, Captua decide qué tipo de cámara usar cada vez que se inicia: el tipo que un administrador eligió en **Configuración › Cámaras**; si nadie eligió uno, el valor de `CAMERA_BACKEND` en `.env`, cuando indica un tipo de cámara que Captua reconoce; si no está definido, el tipo de las cámaras conectadas en ese momento, y, si no, el tipo que usó la última vez que se inició.
 
 Para usar cámaras réflex Canon, conéctalas e inicia sesión como administrador. Abre **Configuración › Cámaras** y, en "Tipo de cámara", elige "Cámaras DSLR de Canon" o "Según las cámaras conectadas". Si Captua pregunta "¿Reiniciar Captua?", presiona "Reiniciar Captua".
 
@@ -50,9 +50,15 @@ Si no ves las cámaras en Captua aunque `gphoto2 --auto-detect` muestre las dos,
 
 En un equipo con una versión de Captua anterior a la 0.3.0, asegúrate de que el archivo `.env` incluya `CAMERA_BACKEND=gphoto2` y reinicia el servicio con `sudo systemctl restart dtk`.
 
+Desde Captua 0.4.0, si el valor de `CAMERA_BACKEND` no corresponde a ningún tipo de cámara que Captua reconozca, Captua lo ignora y elige el tipo como si la línea no existiera. Además, anota el valor en su registro y lo muestra en un aviso en la pantalla de captura, en **Configuración › Cámaras**, en **Configuración › Diagnóstico** y en **Resumen**: "La configuración de instalación del equipo indica un tipo de cámara que Captua no reconoce ("<valor>"). Captua no usó ese valor y eligió el tipo de cámara de la misma manera que cuando no se indica ninguno." Corrige o borra esa línea en `.env`. Antes de la versión 0.4.0, con un valor así Captua no arrancaba.
+
+## Distinguir las dos cámaras {#telling-the-two-cameras-apart}
+
+Captua identifica cada cámara réflex Canon por su número de serie. Si no puede leer el número de serie de una de ellas, Captua muestra "Captua no puede identificar una de las cámaras" en la pantalla de captura, con este mensaje: "Captua identifica estas cámaras por su número de serie y no pudo leer el de una de ellas. Apaga y vuelve a encender esa cámara, revisa que el cable USB esté bien conectado y luego presiona "Reconectar cámaras". Mientras tanto, nadie puede capturar en este equipo."
+
 ## Canon EOS Rebel T7 {#canon-eos-rebel-t7}
 
-- Selecciona el enfoque manual: pon el interruptor del lente en **MF** (Manual Focus).
+- Selecciona el enfoque manual: pon el interruptor del lente en **MF** (Manual Focus). Desde Captua 0.4.0, antes de cada captura Captua lee el modo de enfoque de cada cámara y no captura mientras un lente esté en AF, salvo que la persona que está en el equipo presione "Capturar de todos modos" (consulta [Iniciar la jornada](/guia/operacion/iniciar-la-jornada/#check-the-focus-canon-dslr-cameras)).
 
 {{< media id="cannon-eos-rebelt7-lensmf" >}}
 
@@ -75,3 +81,9 @@ El software abre una sesión con la cámara al solicitar la primera vista previa
 {{< callout type="important" appearance="simple" >}}
 Cuando la cámara ejecuta el apagado automático, **abandona por completo el bus USB**: `lsusb` deja de mostrarla y el software no puede reactivarla. La interfaz muestra una cámara en ese estado como desconectada. Para recuperarla, **presiona el disparador hasta la mitad**, espera unos segundos a que vuelva a aparecer en el bus USB y presiona **Reconectar cámaras** en la interfaz, en el panel de cámaras de **Resumen** o en los controles de vista previa. El mismo procedimiento permite recuperar una cámara cuyo cable USB acabas de reconectar. Tenlo en cuenta antes de desconectar componentes o reiniciar servicios.
 {{< /callout >}}
+
+## Archivos de registro de la cámara para las capturas fallidas {#camera-log-files-for-failed-captures}
+
+Desde Captua 0.4.0, Captua conserva, para cada posición de cámara, las últimas 2000 líneas que libgphoto2 escribe en su registro, cada una recortada a 256 caracteres. Cuando Captua no logra hacer una captura, por un error o porque se agotó el tiempo de espera, escribe las líneas de esa posición en un archivo de la carpeta `camera-logs/`, dentro de la carpeta de registros de captura (`CAPTUA_LOG_DIR`). Con la configuración predeterminada, la ruta es `/var/log/captua/camera-logs/`. Captua escribe cada falla en un archivo aparte, cuyo nombre empieza por `capture-failure-…`. El propietario y el grupo pueden leerlo (permisos 0640). Captua conserva como máximo 20 de estos archivos y 16 MiB en total, y borra primero los más antiguos.
+
+Esta función está activada por defecto. Para desactivarla, define `CAPTUA_CAMERA_LOG_LINES=false` en `.env` y reinicia Captua. A partir de ese momento, Captua no conserva ni escribe nada.

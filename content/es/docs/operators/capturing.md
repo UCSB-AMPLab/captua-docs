@@ -9,7 +9,7 @@ Captua muestra en la pantalla de captura lo que ve cada cámara. Pasas la págin
 
 ## Antes de la primera captura de un volumen {#before-the-first-capture-of-a-volume}
 
-Al abrir la pantalla de captura, Captua puede pedirte hasta tres cosas. No puedes capturar hasta resolver cada una.
+Al abrir la pantalla de captura, Captua puede pedirte hasta tres cosas. No puedes capturar hasta resolverlas todas: Captua no hace la captura (consulta [Cuando Captua no hace la captura](#when-captua-does-not-capture)).
 
 - **Qué cámara fotografía cada página.** Si Captua no lo sabe, muestra las dos imágenes y pregunta "¿Cuál de las dos imágenes es la página impar/recto?". Elige esa imagen y presiona "Confirmar".
 - **La revisión del enfoque**, en un equipo con cámaras réflex Canon. Consulta [Iniciar la jornada](/guia/operacion/iniciar-la-jornada/).
@@ -32,6 +32,15 @@ Con dos cámaras, Captua rotula cada imagen: "Cámara derecha · par/verso" y "C
 Si mantienes presionada la tecla o pisado el pedal, Captua no hace una segunda captura. Captua tampoco responde a la tecla durante una captura, con un cuadro de diálogo abierto o mientras escribes en un campo de texto.
 
 Las teclas de captura son la barra espaciadora y la letra b. Un pedal funciona como un teclado de una sola tecla: sirve si envía una de esas dos. Si el pedal envía otra tecla, un administrador o un operario la asigna una sola vez en **Configuración › Tecla de captura**: presiona "Presiona el pedal o la tecla que quieres asignar" y pisa el pedal. Desde entonces, solo esa tecla sirve para capturar. Para volver a la barra espaciadora y a la b, presiona "Usar la tecla predeterminada".
+
+## Cuando Captua no hace la captura {#when-captua-does-not-capture}
+
+Antes de cada captura, Captua comprueba que el equipo esté listo. Si no lo está, Captua no captura nada e indica el motivo. Esto vale para la tecla de captura, el botón "Capturar", las recapturas y "Capturar otro aquí".
+
+- **"Captua necesita esta respuesta antes de que puedas capturar."** Captua no sabe qué cámara fotografía cada página y vuelve a preguntar "¿Cuál de las dos imágenes es la página impar/recto?". Responde y vuelve a capturar.
+- **"Toma u omite las fotos de la tarjeta de color antes de capturar."** Las fotos de la tarjeta de color del volumen están pendientes. Captua vuelve a mostrar el paso de la tarjeta de color. Toma u omite las fotos y vuelve a capturar. Antes de una recaptura, Captua no pide estas fotos.
+- **"Captua no pudo leer la lista de cámaras, así que no hizo la captura."** Revisa que las cámaras estén encendidas y que los cables estén conectados. Luego vuelve a capturar.
+- **"Un lente está en AF"** o **"Los dos lentes están en AF"**. Consulta [Revisar el enfoque, en Iniciar la jornada](/guia/operacion/iniciar-la-jornada/#check-the-focus-canon-dslr-cameras).
 
 ## Repetir la última captura {#retaking-the-last-capture}
 

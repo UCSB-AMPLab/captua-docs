@@ -37,5 +37,12 @@ La primera vez que abres la pantalla de captura después de iniciar sesión, Cap
 Captua vuelve a abrir la revisión del enfoque si regresas a la pantalla de captura después de 15 minutos sin capturar. También puedes abrirla tú con "Reenfocar".
 
 {{< callout type="warning" appearance="simple" >}}
-**Nunca captures con un lente en AF:** la cámara tarda unos 12 segundos más en cada captura y puede dejar de responder.
+**Nunca captures con un lente en AF:** la cámara tarda unos 12 segundos más en cada captura, puede dejar de responder y puede enfocar algo distinto de la página.
 {{< /callout >}}
+
+Antes de cada captura, Captua comprueba si cada lente está en AF. Si alguno lo está, Captua no hace la captura y te pregunta qué hacer: muestra "Un lente está en AF" o "Los dos lentes están en AF" e indica qué cámara marca AF.
+
+- Presiona "Cancelar" para no capturar nada. Captua muestra "Captua no hizo la captura: la cámara derecha marca AF" o el mismo mensaje con la cámara que corresponda. Pon el lente en MF, o presiona "Reenfocar" para volver a ajustar el enfoque, y vuelve a capturar.
+- Presiona "Capturar de todos modos" para hacer esa única captura con el lente en AF. En la siguiente captura, Captua vuelve a preguntar.
+
+Captua no pregunta durante las capturas de prueba de "Revisar el enfoque".
