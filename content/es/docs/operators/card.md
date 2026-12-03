@@ -39,7 +39,7 @@ Usa las teclas Ctrl y Alt de la izquierda; las de la derecha no funcionan para e
 
 Captua revisa el enfoque contigo la primera vez que abres la pantalla de captura después de iniciar sesión. Sigue los pasos de [Revisar el enfoque, en Iniciar la jornada](/guia/operacion/iniciar-la-jornada/#check-the-focus-canon-dslr-cameras).
 
-Si dejas el interruptor en AF, la cámara tarda unos 12 segundos más en cada captura y puede dejar de responder. En ese caso, Captua puede mostrar una advertencia en el panel "Controles de cámara" de la pantalla de captura. Antes de empezar a digitalizar, mira el lente de cada cámara y comprueba que el interruptor está en **MF**. Captua intenta desactivar el flash. Comprueba que el flash esté cerrado antes de empezar.
+Si dejas el interruptor en AF, la cámara tarda unos 12 segundos más en cada captura y puede dejar de responder. En ese caso, Captua puede mostrar una advertencia en el panel "Controles de cámara" de la pantalla de captura. Antes de cada captura, Captua comprueba si cada lente está en AF. Si alguno lo está, Captua no hace la captura y muestra "Un lente está en AF" o "Los dos lentes están en AF". Presiona "Cancelar", pon el interruptor en **MF** y vuelve a capturar. Presiona "Capturar de todos modos" solo si quieres hacer esa única captura con el lente en AF. Antes de empezar a digitalizar, mira el lente de cada cámara y comprueba que el interruptor está en **MF**. Captua intenta desactivar el flash. Comprueba que el flash esté cerrado antes de empezar.
 
 ## Enviar un volumen terminado a revisión {#sending-a-finished-volume-for-review}
 

@@ -37,7 +37,7 @@ In the person's row, open the actions menu and click "Edit".
 - **Role:** the new role applies at once. The person stays signed in.
 - **Account status:** when you set it to "Inactive", Captua signs the person out on every screen, and they can no longer sign in. Set it back to "Active" to let them sign in again.
 
-A deactivated person who tries to sign in sees no message about their account. They see this one: "Could not reach the server. It may not be ready yet: wait a few seconds and try again."
+A deactivated person who tries to sign in sees this message: "This account is deactivated. An administrator can reactivate it."
 
 ## Setting a new password for someone {#password}
 
@@ -51,13 +51,17 @@ In the person's row, click "Delete" and confirm with "Yes, delete". The deletion
 
 ## Your own account {#own-account}
 
-In **Users** you cannot change your own role, deactivate or delete your own account, or set your own password. Another administrator can do each of these for you. Because of this, a unit always has at least one active administrator.
+In **Users** you cannot change your own role, deactivate or delete your own account, or set your own password. Your own row has no "Delete" and no "Set password". Its "Edit" dialog shows your role and status disabled, with this note: "This is your account. Another administrator can change its role and status." Another administrator can do each of these for you. Because of this, a unit always has at least one active administrator.
 
 ## Signing in: sessions and lockout {#sessions}
 
 - Captua keeps a person signed in for eight hours after their last key press, click or touch.
 - When a person clicks "Log out", Captua signs them out on every screen where they are signed in.
-- After five failed attempts in 15 minutes, Captua refuses further attempts for that username, and from that device, for five minutes. The lockout ends on its own.
+- When a person reloads the page, Captua keeps them signed in, also in a private window or in a browser that keeps no site data. After "Log out", Captua opens no session in that browser until someone signs in again.
+- Captua counts failed sign-ins for each username and for each device. After 5 failed attempts for one username in 15 minutes, Captua refuses that username for five minutes, on every device. After 20 failed attempts from one device in 15 minutes, Captua refuses every sign-in from that device for five minutes, whatever the username. A wrong current password in "Change password" counts as a failed attempt. Each lockout ends on its own.
+- The message says which lock applies and how long to wait. For the username: "Too many failed attempts for this account. Wait 5 minutes before trying again." For the device: "Too many failed attempts from this device. Wait 5 minutes before trying again. Until then, no one can sign in here."
+- A successful sign-in, or a successful password change, clears the count of that username only. The device's count is not cleared: failed attempts drop out of it 15 minutes after they were made.
+- The count follows the username exactly as typed, with its capitals and spaces.
 
 ## What Captua sends to Fisqua {#fisqua}
 

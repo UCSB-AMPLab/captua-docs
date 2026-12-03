@@ -37,5 +37,12 @@ The first time you open the capture screen after you sign in, Captua opens "Chec
 Captua opens the check again when you come back to the capture screen after 15 minutes without a capture. You can also open it yourself with "Refocus".
 
 {{< callout type="warning" appearance="simple" >}}
-**Never capture with a lens on AF:** the camera takes about 12 seconds longer over each capture and can stop answering.
+**Never capture with a lens on AF:** the camera takes about 12 seconds longer over each capture, can stop answering, and can focus on something other than the page.
 {{< /callout >}}
+
+Before each capture, Captua reads whether each lens is on AF. If one is, Captua does not capture and asks you what to do. It shows "A lens is on AF", or "Both lenses are on AF", and says which camera reads AF.
+
+- Click "Cancel" to capture nothing. Captua shows "Captua did not capture: the right camera reads AF", or names the camera concerned. Set the lens to MF, or click "Refocus" to set the focus again, and capture again.
+- Click "Capture anyway" to take that one capture with the lens on AF. Captua asks again at the next capture.
+
+Captua does not ask during the test captures of "Check focus".

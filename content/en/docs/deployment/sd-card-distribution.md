@@ -24,7 +24,7 @@ The browser calls the API at `/api` on the page's own origin, and Nginx on port 
 
 ### 0. Install Captua on the master card {#install-captua-on-the-master-card}
 
-Flash **Raspberry Pi OS (Legacy, 64-bit) Lite**, Debian 12 "Bookworm": it is the system Captua is tested on. Raspberry Pi Imager's plain "Raspberry Pi OS Lite (64-bit)" entry now installs Debian 13 "Trixie", which Captua has not been validated against. In Imager's customisation options, set the username to `pi`: `scripts/captua.service` runs the service as `pi` from `/home/pi/captua`, and the kiosk installer expects the same user. Set up the network and SSH there as well (see [What the Recipient Needs to Do](#what-the-recipient-needs-to-do)).
+Flash **Raspberry Pi OS Lite (64-bit)** on Debian 13 "Trixie", which is the plain "Raspberry Pi OS Lite (64-bit)" entry in Raspberry Pi Imager, or **Raspberry Pi OS (Legacy, 64-bit) Lite**, Debian 12 "Bookworm". Captua 0.4.0 and later can be installed on either. A unit with Canon cameras works the same on both. A unit with Pi cameras has the preview, the focus and zoom controls and RAW capture only on Bookworm; on Trixie it captures JPEG images, and each camera focuses by itself before every capture. In Imager's customisation options, set the username to `pi`: `scripts/captua.service` runs the service as `pi` from `/home/pi/captua`, and the kiosk installer expects the same user. Set up the network and SSH there as well (see [What the Recipient Needs to Do](#what-the-recipient-needs-to-do)).
 
 Then, on the Pi, as `pi`, with an internet connection:
 

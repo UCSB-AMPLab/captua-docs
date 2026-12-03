@@ -37,7 +37,7 @@ En la fila de la persona, abre el menú de acciones y presiona "Editar".
 - **Rol:** el rol nuevo tiene efecto de inmediato. La sesión de la persona sigue abierta.
 - **Estado de la cuenta:** si eliges "Inactivo", Captua cierra todas las sesiones de la persona, que ya no puede iniciar sesión. Para que pueda volver a hacerlo, elige de nuevo "Activo".
 
-Si una persona con la cuenta desactivada intenta iniciar sesión, no ve un mensaje sobre su cuenta, sino este: "No se pudo conectar con el servidor. Puede que todavía no esté listo: espera unos segundos e intenta de nuevo."
+Si una persona con la cuenta desactivada intenta iniciar sesión, ve este mensaje: "Esta cuenta está desactivada. Un administrador puede reactivarla."
 
 ## Asignarle una contraseña nueva a alguien {#password}
 
@@ -51,13 +51,17 @@ En la fila de la persona, presiona "Eliminar" y confirma con "Sí, eliminar". La
 
 ## Tu propia cuenta {#own-account}
 
-En **Usuarios** no puedes cambiar tu propio rol, ni desactivar o eliminar tu cuenta, ni asignarte una contraseña. Otro administrador puede hacer cualquiera de esas cosas por ti. Por eso un equipo siempre tiene al menos un administrador activo.
+En **Usuarios** no puedes cambiar tu propio rol, ni desactivar o eliminar tu cuenta, ni asignarte una contraseña. Tu fila no tiene "Eliminar" ni "Asignar contraseña". En el cuadro "Editar" de tu fila, Captua muestra el rol y el estado desactivados, con esta nota: "Esta es tu cuenta. Otro administrador puede cambiarle el rol y el estado." Otro administrador puede hacer cualquiera de esas cosas por ti. Por eso un equipo siempre tiene al menos un administrador activo.
 
 ## Sesiones y bloqueo del inicio de sesión {#sessions}
 
 - Captua mantiene abierta la sesión de una persona hasta ocho horas después de que presione una tecla, haga clic o toque la pantalla por última vez.
 - Si la persona presiona "Salir", Captua cierra su sesión en todas las pantallas donde la tenga abierta.
-- Después de cinco intentos fallidos en 15 minutos, Captua rechaza durante cinco minutos los intentos con ese usuario y los que vengan de ese dispositivo. El bloqueo termina sin que nadie intervenga.
+- Si la persona recarga la página, Captua mantiene su sesión abierta, incluso en una ventana privada o en un navegador que no guarda datos de los sitios. Después de "Salir", Captua no abre ninguna sesión en ese navegador hasta que alguien vuelva a iniciar sesión.
+- Captua cuenta los intentos fallidos de cada usuario y de cada dispositivo. Si hay cinco intentos fallidos con un mismo usuario en 15 minutos, Captua rechaza durante cinco minutos todo intento con ese usuario, desde cualquier dispositivo. Si hay 20 intentos fallidos desde un mismo dispositivo en 15 minutos, Captua rechaza durante cinco minutos todo inicio de sesión desde ese dispositivo, con cualquier usuario. Escribir mal la contraseña actual en "Cambiar contraseña" también cuenta como un intento fallido. Cada bloqueo termina sin que nadie intervenga.
+- En el mensaje, Captua indica qué bloqueo se aplica y cuánto hay que esperar. Para el usuario: "Demasiados intentos fallidos con esta cuenta. Espera 5 minutos e intenta de nuevo." Para el dispositivo: "Demasiados intentos fallidos desde este dispositivo. Espera 5 minutos e intenta de nuevo. Mientras tanto, nadie puede iniciar sesión aquí."
+- Cuando alguien inicia sesión o cambia su contraseña sin errores, Captua borra solo el conteo de ese usuario. El conteo del dispositivo no se borra: Captua deja de contar cada intento fallido 15 minutos después de que se hizo.
+- Captua cuenta los intentos con el usuario exactamente como se escribió, con sus mayúsculas y sus espacios.
 
 ## Lo que Captua envía a Fisqua {#fisqua}
 

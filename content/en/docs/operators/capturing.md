@@ -9,7 +9,7 @@ On the capture screen you see what each camera sees. You turn the page, press th
 
 ## Before the first capture of a volume {#before-the-first-capture-of-a-volume}
 
-Captua may ask you for up to three things when you open the capture screen. You can't capture until you have answered each one.
+Captua may ask you for up to three things when you open the capture screen. You can't capture until you have answered each one: Captua refuses the capture (see [When Captua does not capture](#when-captua-does-not-capture)).
 
 - **Which camera photographs which page.** If Captua doesn't know, it shows both images and asks "Which image is the odd/recto page?". Choose it and click "Confirm".
 - **The focus check**, on a scanner with Canon DSLR cameras. See [Starting the day](/docs/operators/starting-the-day/).
@@ -32,6 +32,15 @@ With two cameras, Captua labels each image: "Right camera · even/verso" and "Le
 Holding the key or the pedal down doesn't take a second capture, and Captua ignores the key while a capture is running, while a dialog is open or while you are typing in a text box.
 
 Captua takes a capture with the space bar or the letter b. A foot pedal is a keyboard with one key, and Captua accepts it when it sends one of those two. If the pedal sends another key, an administrator or an operator assigns it once in **Settings › Capture key**: click "Press the key or pedal to assign" and press the pedal. From then on Captua takes a capture only with that key. Click "Use the default" to go back to the space bar and b.
+
+## When Captua does not capture {#when-captua-does-not-capture}
+
+Before each capture, Captua checks that the unit is ready. If it is not, Captua captures nothing and says why. This applies to the capture key, the "Capture" button, retakes and "Capture another here".
+
+- **"Captua needs this answer before you can capture."** Captua does not know which camera photographs which page. Captua asks "Which image is the odd/recto page?" again. Answer it, then capture again.
+- **"Take or skip the color card shots before capturing."** The volume's color card shots are due. Captua shows the color card step again. Take or skip the shots, then capture again. Captua does not ask for the shots before a retake.
+- **"Captua could not read the list of cameras, so it captured nothing."** Check that the cameras are on and that their cables are connected. Then capture again.
+- **"A lens is on AF"** or **"Both lenses are on AF"**. See [Check the focus, in Starting the day](/docs/operators/starting-the-day/#check-the-focus-canon-dslr-cameras).
 
 ## Retaking the last capture {#retaking-the-last-capture}
 
