@@ -49,6 +49,8 @@ Si dejas el interruptor en AF, la cámara tarda unos 12 segundos más en cada ca
 
 Desde ese momento los registros quedan en revisión y no puedes moverlos a otro volumen. Si te equivocaste, presiona "Retirar de revisión" y, en la confirmación, "Retirar". Así retiras solo los registros que todavía están pendientes de revisión: los aprobados y los rechazados quedan como están.
 
+Si un volumen que ya enviaste a revisión tiene registros nuevos por enviar, por ejemplo después de las recapturas, no tienes que abrirlo. En **Resumen**, en "Por resolver", Captua muestra cuántos volúmenes están en ese caso, por ejemplo "2 volúmenes tienen registros que no se han enviado a revisión", y la lista de esos volúmenes, cada uno con el botón "Enviar". Presiona "Enviar" junto al volumen y, en la confirmación, "Enviar". En esa lista, Captua pone solo los volúmenes que ya se habían enviado a revisión; un volumen que capturas por primera vez lo envías desde su página, como se indica arriba.
+
 Cuando todos los registros del volumen estén aprobados, puedes exportarlo desde la página del volumen.
 
 ## Si Captua no muestra las cámaras {#if-the-cameras-dont-appear}
@@ -79,12 +81,13 @@ A veces una cámara tarda mucho en responder. No vuelvas a presionar la tecla de
 Captua siempre deja algo de espacio libre para seguir funcionando. Cuando solo queda ese espacio, no hace la captura y muestra: "Captua no hizo la captura: el almacenamiento está casi lleno y Captua necesita lo que queda para seguir funcionando; libera espacio en Configuración › Almacenamiento".
 
 1. Abre **Configuración › Almacenamiento**.
-2. En "Volúmenes con espacio por liberar", Captua muestra los volúmenes que ya tienen todos sus archivos verificados en la copia externa. Puedes quitarlos del equipo sin perderlos.
+2. En "Volúmenes con espacio por liberar", Captua muestra los volúmenes que ya tienen todos sus archivos verificados en la copia externa. Puedes quitarlos de la tarjeta de memoria sin perderlos.
 3. Presiona "Liberar espacio" junto a un volumen. Empieza por el primero: Captua ordena los volúmenes de mayor a menor espacio por liberar.
+4. Presiona "Liberar espacio en la tarjeta" y, en la confirmación, "Liberar espacio".
 
-Si la lista está vacía, todavía no se puede liberar ningún volumen. Avísale a un administrador antes de seguir.
+Si debajo de la lista Captua dice que dejó volúmenes fuera de ella, envía primero sus registros a revisión (ver arriba). Si la lista está vacía y Captua no muestra ese mensaje, avísale a un administrador antes de seguir.
 
-Captua te avisa antes, en "Para atender" de **Resumen**, cuando queda poco espacio en el almacenamiento, y te dice cuánto puedes liberar.
+Captua te avisa antes, en "Por resolver", en **Resumen**, cuando queda poco espacio en el almacenamiento, y te dice cuánto puedes liberar. Para saber qué hace Captua al liberar espacio y qué hacer si Captua deja un volumen fuera de la lista, consulta [Liberar espacio en la tarjeta](/guia/operacion/liberar-espacio/).
 
 ## Si la aplicación deja de responder {#if-the-application-freezes}
 

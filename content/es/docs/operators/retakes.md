@@ -22,6 +22,8 @@ Algunos pares de páginas hay que capturarlos de nuevo y otros nunca se capturar
 
 Cuando termines la última, Captua dice "Terminaste las recapturas de este volumen." y te ofrece ir a la cola o recapturar otro volumen.
 
+Captua no envía a revisión los registros recapturados: los envías tú, desde la página del volumen o desde la fila del volumen en "Por resolver", en **Resumen**. Consulta [Enviar un volumen terminado a revisión](/guia/operacion/tarjeta/#sending-a-finished-volume-for-review).
+
 Una recaptura se hace igual que la captura original: con dos cámaras si era un par de páginas, con una si era una sola imagen. Si el modo no coincide, Captua te dice cuál elegir en "Controles de cámara".
 
 ## Cuando no hay nada que capturar {#when-there-is-nothing-to-capture}
