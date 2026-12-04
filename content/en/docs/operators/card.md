@@ -49,6 +49,8 @@ If you leave the switch on AF, the camera takes about 12 seconds longer over eac
 
 From then on the records are under review and you can't move them to another volume. If you made a mistake, click "Withdraw from review", then "Withdraw" to confirm. Captua withdraws only the records not yet reviewed; approved and rejected records stay as they are.
 
+If a volume you already sent for review has new records to send, for example after retakes, you don't have to open it. In **Overview**, under "Needs attention", Captua shows how many volumes are in that case, for example "2 volumes have records that have not been sent to review", and lists those volumes, each with a "Send" button. Click "Send" beside the volume, then "Send" to confirm. Captua lists there only volumes that were sent for review before; you send a volume captured for the first time from its own page, as above.
+
 Once every record in the volume has been approved, you can export the volume from its page.
 
 ## If Captua doesn't show the cameras {#if-the-cameras-dont-appear}
@@ -79,12 +81,13 @@ Sometimes a camera takes a long time to answer. Don't press the capture key agai
 Captua always keeps some space free so it can keep working. When only that space is left, it refuses to capture: "Captua captured nothing: the storage is nearly full and Captua needs what is left to keep working; free space in Settings › Storage".
 
 1. Open **Settings › Storage**.
-2. Under "Volumes with space to free", Captua lists the volumes whose files are all verified in the offsite copy. Removing them from the unit doesn't lose them.
+2. Under "Volumes with space to free", Captua lists the volumes whose files are all verified in the offsite copy. You can remove them from the SD card without losing them.
 3. Click "Free space" beside a volume, starting from the top: Captua lists first the volume with the most space to free.
+4. Click "Free space on the SD card", then "Free space" to confirm.
 
-If the list is empty, no volume can be freed yet. Tell an administrator before you go on.
+If Captua says under the list that some volumes are not listed, send their records for review first (see above). If the list is empty and Captua shows no such message, tell an administrator before you go on.
 
-In **Overview** Captua warns you earlier, under "Needs attention", when little free space is left, and says how much you can free.
+In **Overview** Captua warns you earlier, under "Needs attention", when little free space is left, and says how much you can free. For what Captua does when it frees space, and what to do when a volume is not listed, see [Freeing space on the card](/docs/operators/freeing-space/).
 
 ## If the application freezes {#if-the-application-freezes}
 

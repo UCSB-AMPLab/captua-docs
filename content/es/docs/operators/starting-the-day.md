@@ -21,7 +21,7 @@ Captua mantiene tu sesión abierta durante ocho horas y la renueva cada vez que 
 
 Después de iniciar sesión, Captua abre la pantalla **Resumen**. Antes de capturar, revisa dos de sus secciones.
 
-- En **Para atender** ves lo que tienes que resolver primero: una cámara que Captua no detecta o con la que no puede capturar, el almacenamiento casi lleno y los pares de páginas por recapturar.
+- En **Por resolver** ves lo que tienes que solucionar primero: una cámara que Captua no detecta o con la que no puede capturar, el almacenamiento casi lleno, los pares de páginas por recapturar y los volúmenes con registros que no se han enviado a revisión.
 - En **Cámaras** ves cada cámara y si está conectada.
 
 Si Captua no detecta una cámara, presiona el disparador hasta la mitad para despertarla, o desconecta el cable USB y vuelve a conectarlo. Luego presiona "Reconectar cámaras". Si una cámara está conectada, pero Captua no puede capturar con ella, presiona "Revisar cámaras" para ver el motivo.
