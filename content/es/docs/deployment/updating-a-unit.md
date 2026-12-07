@@ -292,6 +292,43 @@ En un equipo que todavía tiene 0.3.2 o una versión anterior, ejecuta los coman
 
 **Después.** Reinicia Captua con `sudo systemctl restart captua` y consulta su registro de eventos con `journalctl -u captua`.
 
+---
+
+### 2.8 La actualización a 0.5.0: de colección a volumen {#the-update-to-0.5.0}
+
+Hasta 0.4.x, lo que la interfaz llama volumen se llamaba colección en la base de datos y en la API. Desde 0.5.0, también allí se llama volumen.
+
+**Qué cambia la actualización.** La actualización cambia el nombre de la tabla `collections` a `volumes` y el de siete columnas: en esa tabla, `parent_collection_id` pasa a llamarse `parent_volume_id`, y en las seis tablas que hacen referencia a un volumen, `collection_id` pasa a llamarse `volume_id`. Del mismo modo, cambia el nombre de la secuencia de la tabla y el de las restricciones y los índices que llevan el nombre de la tabla o de esas columnas. Además, elimina la columna `collection_type`: si un volumen tenía un valor en esa columna, la actualización lo conserva en los metadatos archivísticos del volumen, con la clave `collection_type`. Aparte de ese valor, la actualización no reescribe ningún dato guardado: las entradas que ya estaban en **Actividad del sistema**, los manifiestos que Captua envía a Fisqua y los metadatos archivísticos de los volúmenes conservan la palabra "collection" donde aparezca.
+
+**Ejecútala** como cualquier otra actualización (2.2 o "Actualizaciones posteriores"). No necesita ningún paso adicional.
+
+**Si la migración rechaza la actualización.** Antes de cambiar nada, la migración compara los objetos de la base de datos cuyo nombre contiene `collection` con los que crean las versiones anteriores. Si no coinciden, se detiene con este mensaje, seguido de la lista de diferencias:
+
+```text
+Cannot upgrade: the database's objects named after a collection are not the ones this revision expects, so it changes nothing. Differences:
+```
+
+La migración se ejecuta en una sola transacción, así que, después de un rechazo, la base de datos queda como estaba. Luego `update.sh` restaura la versión anterior y la inicia, como indica 7.1. Guarda la línea que contiene `Differences:`. Este comando la muestra:
+
+```bash
+journalctl -u captua-deploy | grep 'Differences:'
+```
+
+La migración también rechaza la actualización cuando en los metadatos archivísticos de algún volumen no se puede guardar el valor de `collection_type`. En ese caso, el mensaje empieza por `Cannot upgrade: collection_type is to be kept in archival_metadata before it is dropped` e indica esos volúmenes. Como dice el mensaje, corrige esas filas y vuelve a ejecutar la actualización.
+
+**Después.**
+
+- **Una página abierta desde antes de la actualización no puede guardar nada.** El backend rechaza cualquier cambio enviado desde una página de otra versión y responde con un mensaje en inglés, seguido de su traducción al español:
+
+  ```text
+  Esta página es de una versión anterior de Captua, así que no se cambió nada. Recarga la página y vuelve a intentarlo.
+  ```
+
+  Recarga la página.
+- **Marcadores y enlaces.** Una dirección de la página de un volumen bajo `/dashboard/projects/<project>/collections/<volume>/` se redirige a la misma página bajo `/dashboard/projects/<project>/volumes/<volume>/`. La pantalla de captura y **Por recapturar** todavía aceptan un volumen indicado con `?collectionId=`. Las dos formas antiguas se mantienen hasta 0.6.0.
+- **Scripts que llaman a la API.** Las rutas de volúmenes de la API están bajo `/volumes`, y una solicitud a `/collections` recibe `404`. Hasta 0.6.0, el backend rechaza con `400`, sin escribir nada, una solicitud que lleve `collection_id`, `parent_collection_id` o `target_collection_id` como parámetro de consulta, o `collection_id`, `parent_collection_id` o `collection_type` en el nivel superior de un cuerpo JSON. También rechaza con `400` cualquier solicitud que pueda cambiar algo (cualquier método salvo `GET`, `HEAD` y `OPTIONS`), excepto las de inicio y cierre de sesión, si su encabezado `X-Captua-Interface-Version` no indica la versión que ejecuta el backend. El backend indica esa versión en el encabezado `X-Captua-Backend-Version` de cada respuesta. Modifica los scripts propios que llamen a la API ([referencia de la API](/docs/developers/api-reference/)).
+- **Exportaciones.** Una exportación nueva se llama `volume_<id>_<timestamp>.zip`. Las exportaciones hechas antes de la actualización, llamadas `collection_<id>_<timestamp>.zip`, se pueden seguir descargando, y Captua también las elimina cuando borra las exportaciones antiguas. En una exportación nueva, `metadata.json` tiene la versión 4 del esquema: el objeto que describe el volumen se llama `volume` y no tiene `collection_type`.
+
 ## 3. Asignar a cada volumen su raíz y reiniciar {#give-each-volume-its-stem-then-restart}
 
 ### 3.1 Asignar las raíces {#set-the-stems}
@@ -662,7 +699,7 @@ Con el modo ya fijado, la comprobación de 6.3 también exige que `mode_allows` 
 
 ### 6.3 Comprobar {#check}
 
-- **El indicador de recepción de cada volumen.** En la página del volumen, la línea de copia externa muestra `Copia externa en curso: N de M archivos verificados, P pendientes` durante la carga, y `Copia externa completa: N de N archivos verificados` cuando el backend ha verificado todos los objetos. `N archivos requieren atención` indica que el backend rechazó objetos: el bucket contiene un archivo diferente en esa clave (`remote_differs`), o el sha256 del archivo no coincide con el de su registro de captura (`fixity`). El backend no vuelve a intentar la carga de un objeto rechazado. `GET /collections/{id}/offsite` devuelve los mismos recuentos.
+- **El indicador de recepción de cada volumen.** En la página del volumen, la línea de copia externa muestra `Copia externa en curso: N de M archivos verificados, P pendientes` durante la carga, y `Copia externa completa: N de N archivos verificados` cuando el backend ha verificado todos los objetos. `N archivos requieren atención` indica que el backend rechazó objetos: el bucket contiene un archivo diferente en esa clave (`remote_differs`), o el sha256 del archivo no coincide con el de su registro de captura (`fixity`). El backend no vuelve a intentar la carga de un objeto rechazado. `GET /volumes/{id}/offsite` devuelve los mismos recuentos.
 - **El estado de la copia externa del equipo.** La sección **Copia externa** de la página **Configuración** y el indicador de la página **Resumen** consultan `GET /system/catalogue-backup`. Desde el equipo:
 
   ```bash
@@ -680,7 +717,7 @@ Con el modo ya fijado, la comprobación de 6.3 también exige que `mode_allows` 
 
 ### 6.4 Liberar primero un solo volumen {#free-one-volume-first}
 
-No liberes nada hasta que el backend haya verificado una copia del catálogo: `last_verified_at` en 6.3 debe tener un valor distinto de `null`. Después elige un volumen cuya línea de copia externa muestre `Copia externa completa`. Con una cuenta de administrador, ábrelo, elige **Espacio en la tarjeta** y luego **Liberar espacio en la tarjeta**. Captua primero solicita al backend la simulación (`GET /collections/{id}/offsite/free`) y enumera en el cuadro de diálogo lo que liberaría y cada archivo que dejaría en la tarjeta, con el motivo. La simulación no modifica nada. Confirma con **Liberar espacio** solo cuando esa lista corresponda a lo que esperas.
+No liberes nada hasta que el backend haya verificado una copia del catálogo: `last_verified_at` en 6.3 debe tener un valor distinto de `null`. Después elige un volumen cuya línea de copia externa muestre `Copia externa completa`. Con una cuenta de administrador, ábrelo, elige **Espacio en la tarjeta** y luego **Liberar espacio en la tarjeta**. Captua primero solicita al backend la simulación (`GET /volumes/{id}/offsite/free`) y enumera en el cuadro de diálogo lo que liberaría y cada archivo que dejaría en la tarjeta, con el motivo. La simulación no modifica nada. Confirma con **Liberar espacio** solo cuando esa lista corresponda a lo que esperas.
 
 Antes de retirar cualquier archivo, el backend vuelve a calcular el SHA1 de cada uno y después vuelve a listar el bucket, una vez por cada directorio de clave. El backend deja en la tarjeta cualquier archivo que falle una de las dos comprobaciones y lo incluye en la lista con un motivo. Las miniaturas permanecen, así que puedes seguir explorando el volumen. Un administrador puede recuperar un archivo liberado con **Restaurar en la tarjeta**; para ello necesita la clave de lectura de 4.1.
 
@@ -791,7 +828,7 @@ sudo systemd-run --unit=captua-rollback --collect \
     /var/lib/captua/rollback-update.sh --project-root=/home/pi/captua --yes /var/lib/captua/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
 ```
 
-Desde 0.4.0, el script de reversión instala por sí mismo el entorno de pixi para el archivo de bloqueo restaurado, antes de iniciar `captua` (8.1); para cualquier paquete que no esté en la caché de pixi, esto necesita conexión a la red. Con un script de reversión anterior a 0.4.0, en el primer inicio después de la reversión, `start.sh` ejecuta `pixi run start`, que puede reinstalar el entorno de pixi para el archivo de bloqueo restaurado; esto necesita conexión a la red.
+Desde 0.4.0, el script de reversión instala por sí mismo el entorno de pixi para el archivo de bloqueo restaurado, antes de iniciar `captua` (8.1); para cualquier paquete que no esté en la caché de pixi, esto necesita conexión a la red. Desde 0.5.0, si la reversión no puede restaurar la imagen del frontend registrada para la versión restaurada, compila la imagen a partir del código restaurado, y para eso necesita acceso al registro de npm (8.1). Con un script de reversión anterior a 0.4.0, en el primer inicio después de la reversión, `start.sh` ejecuta `pixi run start`, que puede reinstalar el entorno de pixi para el archivo de bloqueo restaurado; esto necesita conexión a la red.
 
 ### 8.0a La comprobación de raíces {#a-the-stem-guard}
 
@@ -816,7 +853,19 @@ Y termina así:
 
 Con `--accept-lost-stems`, el script continúa, registra `accepted: yes` en la lista y añade `lost-stems-accepted:` con la ruta de la lista al registro que escribe antes de eliminar la base de datos.
 
-El propio script inicia el contenedor de la base de datos si no está en funcionamiento. Rechaza la ejecución si ese inicio falla o si falla una consulta: `✗ Could not check the current database for volumes with a stem directory`. Restablece el acceso a la base de datos y vuelve a ejecutarlo: inicia `captua` o, si el indicador de actualización sin resolver impide iniciar `captua`, inicia solo el contenedor de la base de datos (`sudo docker compose -f /home/pi/captua/docker-compose.yml -f /home/pi/captua/docker-compose.pi.yml up -d db`). Hay tres estados que no causan rechazo: una base de datos inexistente, como la que deja una restauración interrumpida, no contiene ningún volumen; una base de datos sin tabla de volúmenes tampoco contiene ninguno; y un esquema anterior a las raíces no tiene directorios de raíz. En los tres casos, el script sigue comprobando las imágenes de la propia copia.
+El propio script inicia el contenedor de la base de datos si no está en funcionamiento. Rechaza la ejecución si ese inicio falla o si falla una consulta: `✗ Could not check the current database for volumes with a stem directory`. Restablece el acceso a la base de datos y vuelve a ejecutarlo: inicia `captua` o, si el indicador de actualización sin resolver impide iniciar `captua`, inicia solo el contenedor de la base de datos (`sudo docker compose -f /home/pi/captua/docker-compose.yml -f /home/pi/captua/docker-compose.pi.yml up -d db`). Hay tres estados que no causan rechazo: una base de datos inexistente, como la que deja una restauración interrumpida, no contiene ningún volumen; una base de datos sin tabla de volúmenes y sin versión de esquema (`alembic_version`) tampoco contiene ninguno; y un esquema anterior a las raíces no tiene directorios de raíz. En los tres casos, el script sigue comprobando las imágenes de la propia copia. Desde 0.5.0, el script busca la tabla de volúmenes con sus dos nombres: `volumes` desde 0.5.0 y `collections` en las versiones anteriores.
+
+Desde 0.5.0, si la base de datos tiene versión de esquema, pero no tiene tabla `volumes` ni tabla `collections`, el script rechaza la ejecución sin cambiar nada:
+
+```text
+✗ The current database has a schema version (alembic_version) but neither
+  a volumes nor a collections table, so this script cannot tell which
+  volumes the restore would cut off from their files. The rollback is
+  refused with nothing changed. Check the database by hand before running
+  this again.
+```
+
+Un script de reversión anterior a 0.5.0 trata esa base de datos como si no tuviera tabla de volúmenes.
 
 **La primera instalación de 0.1.0-beta.** Cuando 0.1.0-beta ya ha arrancado y ha movido archivos a `<stem>/captures/` (3.3 y, para volúmenes que ya tenían raíz, el inicio al final de `update.sh`), la copia anterior a la actualización indica las rutas antiguas de esos archivos. Una reversión a esa copia dejaría los volúmenes sin acceso a sus archivos, así que la comprobación rechaza la ejecución. Después de una actualización fallida con un registro de tipo `started-failed`, usa `update.sh --resolve-forward` (7.4) en lugar de una reversión. Un registro de tipo `migrated-not-restored` significa que la versión nueva nunca arrancó, así que no movió ningún archivo. Después de una actualización exitosa, instala una versión corregida mediante una actualización habitual.
 
@@ -828,13 +877,31 @@ Todavía no existe ningún comando para recuperar un volumen después de aceptar
 2. Detiene `captua`.
 3. Selecciona el commit de `/var/lib/captua/backups/pre-update-SHA` y sincroniza los submódulos con las revisiones fijadas por ese commit. Si no hay un commit registrado, deja el código tal como está.
 4. Elimina la base de datos y restaura la copia `pre-update-*.sql.gz` más reciente o la que indicaste en la línea de comandos.
-5. Restaura la imagen del frontend registrada para la versión restaurada, si el registro la identifica y el equipo todavía la tiene.
-6. Si el `backend/pixi.lock` restaurado es distinto del que instaló `update.sh`, ejecuta `pixi install --locked` para ese archivo, como hace `update.sh`. Esto necesita conexión a la red para cualquier paquete que no esté en la caché de pixi.
-7. Elimina el registro y el indicador de actualización sin resolver, inicia `captua`, vuelve a iniciar el quiosco y espera hasta 300 segundos a que el backend responda a `/health`. Después informa, componente por componente, si el entorno de pixi y la imagen del frontend corresponden a la versión restaurada. Nunca vuelve a compilar la imagen del frontend.
+5. Desde 0.5.0, cierra todas las sesiones. Cada cuenta tiene un número de versión de sesión (`users.token_version`), y el backend rechaza una sesión cuyo número no sea el actual de la cuenta. La base de datos restaurada contiene los números de la copia, así que el backend podría volver a aceptar una sesión de antes de la reversión. El script sube ese número en todas las cuentas por encima de cualquier valor que pueda llevar una de esas sesiones, y por eso todas las personas tienen que volver a iniciar sesión. Una base de datos restaurada de una versión anterior a 0.3.1 no tiene ese número, y el script deja sus sesiones como están. En el resumen, el script informa de este paso con una de estas tres líneas:
 
-En el resumen, para el entorno de pixi, el script escribe `corresponds to the restored version (installed again for the restored backend/pixi.lock)` después del paso 6, o `does NOT correspond: the install for the restored backend/pixi.lock failed; it needs the network when packages are missing from pixi's cache.`, seguido del comando que hay que ejecutar. Si no hay registro de qué imagen del frontend servía la versión restaurada, para el frontend escribe `no record of which image was serving when <commit> was deployed; the image was left as it is.`
+   ```text
+   Sign-in:   everyone has been signed out; every session from before the rollback is ended
+   Sign-in:   everyone has been signed out, but sessions from before the rollback may still be valid (see above)
+   Sign-in:   sessions NOT ended; sessions from before the rollback may still be valid (see above)
+   ```
 
-No modifica `/var/lib/captua/offsite.env`, la configuración de rclone, los archivos de la tarjeta o del bucket, ni el nombre del equipo (2.6), `.env`, `/etc/hosts` o avahi. La reversión de 0.3.3 es la excepción: sí modifica `.env` y `offsite.env` (8.5).
+   La segunda indica que el script no pudo leer los números que tenía la base de datos antes de la restauración. Si el equipo ya había vuelto antes a esa misma copia, una sesión anterior a esta reversión puede seguir siendo válida, así que pide a cada persona que cierre sesión. La tercera indica que la base de datos restaurada no tiene ese número o que el cambio falló. Si el cambio falló, el script imprime una advertencia antes del resumen: pide a cada persona que cierre sesión o, cuando la reversión haya terminado, ejecuta la instrucción SQL que incluye la advertencia.
+6. Desde 0.5.0, elimina archivos creados para la base de datos que reemplazó. Con la base de datos restaurada, las próximas imágenes y los próximos volúmenes reciben los identificadores que ya se habían asignado después de la copia. Sin este paso, Captua mostraría en una imagen nueva la vista previa reducida de la imagen anterior que tuvo el mismo identificador, y ofrecería en un volumen nuevo la exportación del volumen anterior con el mismo identificador. El script vacía `<projects root>/.captua-full-size/`, que contiene archivos en tamaño completo descargados de la copia externa para imágenes de la base de datos reemplazada; se pueden volver a descargar. Elimina cada vista previa reducida, `<stem>/thumbnails/img<N>_1600.jpg`, cuyo `N` sea mayor que el último identificador de imagen de la base de datos restaurada, y cada exportación, `volume_<N>_*.zip` o `collection_<N>_*.zip`, cuyo `N` sea mayor que el último identificador de volumen de esa base de datos. Imprime:
+
+   ```text
+   ✓ Removed the full-size files fetched before the restore from <directory>.
+   ✓ Removed <n> reduced preview(s) of images whose ids the restored database has not given yet (above <id>).
+   ✓ Removed <n> export(s) of volumes whose ids the restored database has not given yet (above <id>).
+   ```
+
+   Si el script no puede leer uno de esos últimos identificadores, no elimina nada de ese tipo y lo indica. Si no puede leer un directorio raíz de proyectos, por ejemplo porque está desconectado el disco que indica `/var/lib/captua/storage-override.json`, nombra ese directorio y no elimina nada allí. Cuando vuelvas a tener acceso al directorio, elimina a mano las vistas previas reducidas que indica el mensaje. Si el script no puede eliminar un archivo, lo indica y sigue con la reversión.
+7. Restaura la imagen del frontend registrada para la versión restaurada, si el registro la identifica y el equipo todavía la tiene. Desde 0.5.0, si no puede restaurarla y el script restauró el código, compila la imagen del frontend a partir del código restaurado, como hace `update.sh`. La compilación necesita acceso al registro de npm; si falla, el script deja la imagen como está.
+8. Si el script restauró el código, ejecuta `pixi install --locked` para el `backend/pixi.lock` restaurado, como hace `update.sh`, salvo que el registro de la actualización muestre que el archivo de bloqueo restaurado es el mismo que instaló la actualización. Esto necesita conexión a la red para cualquier paquete que no esté en la caché de pixi. Un script de reversión de 0.4.x solo ejecuta la instalación si el registro muestra que los dos archivos de bloqueo son distintos.
+9. Elimina el registro y el indicador de actualización sin resolver, inicia `captua`, vuelve a iniciar el quiosco y espera hasta 300 segundos a que el backend responda a `/health`. Después informa, componente por componente, si el entorno de pixi y la imagen del frontend corresponden a la versión restaurada.
+
+En el resumen, para el entorno de pixi, el script escribe `corresponds to the restored version (installed again for the restored backend/pixi.lock)` después del paso 8, o `does NOT correspond: the install for the restored backend/pixi.lock failed; it needs the network when packages are missing from pixi's cache.`, seguido del comando que hay que ejecutar. Para el frontend escribe `corresponds to the restored version (the running frontend image is the one recorded when <commit> was deployed)` si restauró la imagen en el paso 7, y `corresponds to the restored version (built again from the restored code)` si la compiló. Si la compilación falla, la línea empieza por `UNKNOWN:`, contiene `the build from the restored code failed, and it needs the npm registry` y va seguida del comando que debes ejecutar cuando el equipo tenga acceso al registro de npm. Con un script de reversión anterior a 0.5.0, si no consta qué imagen del frontend servía la versión restaurada, para el frontend escribe `no record of which image was serving when <commit> was deployed; the image was left as it is.`. Desde 0.5.0, ese texto solo va después de `UNKNOWN:`, cuando además falló la compilación.
+
+No modifica `/var/lib/captua/offsite.env`, la configuración de rclone ni el bucket, ni el nombre del equipo (2.6), `.env`, `/etc/hosts` o avahi. De los archivos que Captua guarda para sus volúmenes, solo elimina los que indica el paso 6, y solo desde 0.5.0; un script de reversión anterior a 0.5.0 no elimina ninguno. La reversión de 0.3.3 es la excepción: sí modifica `.env` y `offsite.env` (8.5).
 
 **Aparta `offsite.env` antes de revertir a una versión anterior después del paso 4.** Los backends desde `ba1688e` (16 de octubre de 2026) hasta `2dda6ac` (24 de octubre de 2026), sin incluir este último, leen `offsite.env` pero no cifran la copia del catálogo, así que la suben en texto plano. Ninguna versión publicada tiene este problema (0.0.0-pre.3 es anterior a ese intervalo); sí lo tienen las revisiones del superproyecto en dev desde `60f05b1` (17 de octubre) hasta `f429ef7` (24 de octubre). Si vuelves a una versión de ese intervalo y dejas `offsite.env` en su lugar, el backend sube el catálogo en texto plano:
 
@@ -847,6 +914,8 @@ sudo mv /var/lib/captua/offsite.env /var/lib/captua/offsite.env.aside
 Todo lo escrito en la base de datos después de la copia: capturas (sus archivos permanecen en la tarjeta, pero ninguna fila los referencia), raíces asignadas en el paso 3, claves registradas por `adopt-map` y `adopt` en el paso 5, aumentos del contador, cargas registradas en el paso 6 y el estado de los archivos liberados.
 
 Nunca vuelvas a una versión anterior después de liberar un volumen. Los archivos liberados ya no están en la tarjeta, la base de datos restaurada los indica como presentes y ya no contiene los registros que permitirían a un administrador recuperarlos desde el bucket.
+
+La base de datos restaurada tampoco contiene las fotos de la tarjeta de color tomadas después de la copia, y sus archivos siguen en la carpeta de calibración del volumen, `<stem>/calibration/` dentro del directorio raíz de proyectos. En un volumen en el que se tomó o se repitió un grupo de fotos de la tarjeta de color después de la copia, un archivo de esa carpeta puede no tener fila en la base de datos restaurada, o tener una fila creada para una foto anterior. Antes de 0.5.0, Captua numera el grupo siguiente a partir de la base de datos y puede reemplazar un archivo que ya está en el disco. La reversión no hace coincidir la carpeta con la base de datos: revisa la carpeta de calibración del volumen antes de tomar allí el grupo siguiente. Desde 0.5.0, el script de reversión lo advierte en sus últimas líneas y, si la versión restaurada es una versión publicada anterior a 0.5.0, indica cuál es.
 
 ### 8.3 Cuándo es seguro {#when-it-is-safe}
 
@@ -890,6 +959,19 @@ Una reversión de 0.3.3 a 0.3.2 también restablece los nombres provisionales: a
 - **Lo que se pierde** es lo que enumera 8.2: las capturas hechas con 0.3.3 no están en el catálogo restaurado, aunque sus imágenes siguen en el equipo.
 
 Después de la reversión, la siguiente actualización a 0.3.3 vuelve a cambiar los nombres desde el principio.
+
+---
+
+### 8.6 Revertir 0.5.0 {#rolling-0.5.0-back}
+
+Una reversión de 0.5.0 a 0.4.x restaura la base de datos tal como está en la copia que hizo la actualización, con la tabla `collections` (2.8).
+
+- **Ejecútala** como se indica en 8.0. El script de reversión de 0.5.0 lee tanto una copia hecha con 0.4.x, donde la tabla se llama `collections`, como una base de datos de 0.5.0, donde se llama `volumes`.
+- **Todas las personas vuelven a iniciar sesión.** La reversión cierra todas las sesiones (8.1, paso 5). Después de la reversión, cierra y vuelve a abrir el navegador del equipo. Todas las personas tendrán que volver a iniciar sesión. En una página de 0.5.0 abierta en otro dispositivo, Captua no usa ninguna respuesta del backend de 0.4.x y pide recargar la página.
+- **Una limitación.** Si haces dos reversiones y eliminas una cuenta entre una y otra, una sesión abierta con esa cuenta antes de que la eliminaras puede volver a ser válida después de la segunda reversión, hasta que venza, como máximo ocho horas después de su último uso. Solo puede volver a ser válida si haces la segunda reversión menos de ocho horas después de eliminar la cuenta. Pide a esa persona que cierre sesión.
+- **Lo que queda en el equipo.** Una exportación hecha con 0.5.0 (`volume_<id>_<timestamp>.zip`) de un volumen que está en la copia se queda en el disco. Captua 0.4.x no la muestra en la lista; Captua 0.5.0 vuelve a mostrarla después de la siguiente actualización. La reversión elimina las exportaciones de los volúmenes que no están en la copia (8.1, paso 6).
+- **Tarjetas de color.** En un volumen en el que se tomó o se repitió un grupo de fotos de la tarjeta de color después de la copia, revisa la carpeta de calibración del volumen antes de tomar allí el grupo siguiente: Captua 0.4.x numera el grupo siguiente a partir de la base de datos y puede reemplazar un archivo que ya está en el disco (8.2).
+- **La próxima actualización** a 0.5.0 es una actualización habitual (2.2 o "Actualizaciones posteriores").
 
 ## 9. Fisqua {#fisqua}
 

@@ -274,6 +274,43 @@ On a unit that is still on 0.3.2 or earlier, run the commands on this page with 
 
 **Afterwards.** Restart Captua with `sudo systemctl restart captua` and read its log with `journalctl -u captua`.
 
+---
+
+### 2.8 The update to 0.5.0: collections become volumes {#the-update-to-0.5.0}
+
+What the interface calls a volume, the database and the API called a collection until 0.4.x. From 0.5.0 they call it a volume too.
+
+**What the update changes.** The update renames the table `collections` to `volumes`, and seven columns: `parent_collection_id` in that table becomes `parent_volume_id`, and `collection_id` becomes `volume_id` in the six tables that refer to a volume. It renames the table's sequence, and the constraints and indexes named after the table and the columns, the same way. It also removes the column `collection_type`, and keeps any value that column held in the volume's archival metadata, under the key `collection_type`. Apart from that value, the update rewrites no stored value: past entries of the activity log, the manifests Captua sends to Fisqua and the volumes' archival metadata keep the word "collection" where they hold it.
+
+**Run it** as any other update (2.2 or "Later updates"). It needs no extra step.
+
+**If it refuses.** Before it changes anything, the migration compares the objects in the database whose names contain `collection` with the ones the earlier releases create. When they differ, it stops with this message, followed by the list of differences:
+
+```text
+Cannot upgrade: the database's objects named after a collection are not the ones this revision expects, so it changes nothing. Differences:
+```
+
+The migration runs in one transaction, so a refusal leaves the database as it was. `update.sh` then puts the previous version back and starts it, as in 7.1. Keep the line that contains `Differences:`. This command prints it:
+
+```bash
+journalctl -u captua-deploy | grep 'Differences:'
+```
+
+A second refusal begins `Cannot upgrade: collection_type is to be kept in archival_metadata before it is dropped` and names the volumes whose archival metadata cannot take the value; as the message says, correct those rows, then upgrade.
+
+**Afterwards.**
+
+- **A page left open from before the update cannot save anything.** The backend refuses every change sent from a page of another version, and answers with this message, followed by its Spanish version:
+
+  ```text
+  This page is from an earlier version of Captua, and nothing was changed. Reload the page and try again.
+  ```
+
+  Reload the page.
+- **Bookmarks and links.** An address of a volume's page under `/dashboard/projects/<project>/collections/<volume>/` is redirected to the same page under `/dashboard/projects/<project>/volumes/<volume>/`. The capture screen and the records to retake still read a volume named with `?collectionId=`. Both are kept until 0.6.0.
+- **Scripts that call the API.** The API's volume routes are under `/volumes`, and `/collections` answers `404`. Until 0.6.0, a request that carries `collection_id`, `parent_collection_id` or `target_collection_id` as a query parameter, or `collection_id`, `parent_collection_id` or `collection_type` at the top level of a JSON body, is refused with `400`, and nothing is written. A request that can change something (any method but `GET`, `HEAD` and `OPTIONS`), other than signing in and signing out, is also refused with `400` unless its header `X-Captua-Interface-Version` gives the release the backend runs; the backend gives that release in the header `X-Captua-Backend-Version` of each answer. Change any script of your own that calls the API ([API Reference](/docs/developers/api-reference/)).
+- **Exports.** A new export is named `volume_<id>_<timestamp>.zip`. Exports made before the update, named `collection_<id>_<timestamp>.zip`, are still downloaded and pruned. In a new export, `metadata.json` is at schema version 4: the object that describes the volume is named `volume`, and has no `collection_type`.
+
 ## 3. Give each volume its stem, then restart {#give-each-volume-its-stem-then-restart}
 
 ### 3.1 Set the stems {#set-the-stems}
@@ -639,7 +676,7 @@ Once the mode is set, the check in 6.3 also requires `mode_allows` and `images.m
 
 ### 6.3 Check {#check}
 
-- **Each volume's received indicator.** On the volume's page, the offsite line is `Uploading: N of M files verified, P pending` while the upload is under way, and `Stored offsite: N of N files verified` once every object is verified. `N files need attention` means objects were refused: the bucket holds a different file at the key (`remote_differs`), or the file's sha256 is not the one its capture record holds (`fixity`). A refused object is not retried. `GET /collections/{id}/offsite` returns the same counts.
+- **Each volume's received indicator.** On the volume's page, the offsite line is `Uploading: N of M files verified, P pending` while the upload is under way, and `Stored offsite: N of N files verified` once every object is verified. `N files need attention` means objects were refused: the bucket holds a different file at the key (`remote_differs`), or the file's sha256 is not the one its capture record holds (`fixity`). A refused object is not retried. `GET /volumes/{id}/offsite` returns the same counts.
 - **The unit's offsite state.** The **Settings** page's **Offsite copy** section and the indicator in the dashboard read `GET /system/catalogue-backup`. From the unit:
 
   ```bash
@@ -657,7 +694,7 @@ Once the mode is set, the check in 6.3 also requires `mode_allows` and `images.m
 
 ### 6.4 Free one volume first {#free-one-volume-first}
 
-Free nothing until a catalogue dump has been verified: `last_verified_at` in 6.3 is not `null`. Then choose one volume whose offsite line is `Stored offsite`. As an admin, open it, choose **Space on the SD card**, then **Free space on the SD card**. Captua first asks the backend for the dry run (`GET /collections/{id}/offsite/free`) and lists in the dialog what would be freed, and each file that would stay on the card with its reason. The dry run changes nothing. Confirm with **Free space** only when that list is what you expect.
+Free nothing until a catalogue dump has been verified: `last_verified_at` in 6.3 is not `null`. Then choose one volume whose offsite line is `Stored offsite`. As an admin, open it, choose **Space on the SD card**, then **Free space on the SD card**. Captua first asks the backend for the dry run (`GET /volumes/{id}/offsite/free`) and lists in the dialog what would be freed, and each file that would stay on the card with its reason. The dry run changes nothing. Confirm with **Free space** only when that list is what you expect.
 
 Before it removes any file, the backend recomputes the SHA1 of every file, then lists the bucket again, each key's directory once. A file that fails either check stays on the card and is listed with a reason. The thumbnails stay, so the volume can still be browsed. A freed file can be restored by an admin with **Restore to the SD card**, which needs the read key from 4.1.
 
@@ -767,7 +804,7 @@ sudo systemd-run --unit=captua-rollback --collect \
     /var/lib/captua/rollback-update.sh --project-root=/home/pi/captua --yes /var/lib/captua/backups/pre-update-<YYYYmmdd-HHMMSS>.sql.gz
 ```
 
-From 0.4.0, the rollback installs the pixi environment for the restored lock file itself, before it starts `captua` (8.1); that needs the network for any package that is not in pixi's cache. With a rollback script from before 0.4.0, `start.sh` runs `pixi run start` at the first start after the rollback, which may reinstall the pixi environment for the restored lock file; that needs the network.
+From 0.4.0, the rollback installs the pixi environment for the restored lock file itself, before it starts `captua` (8.1); that needs the network for any package that is not in pixi's cache. From 0.5.0, when the rollback cannot put back the frontend image recorded for the restored version, it builds the image from the restored code, which needs the npm registry (8.1). With a rollback script from before 0.4.0, `start.sh` runs `pixi run start` at the first start after the rollback, which may reinstall the pixi environment for the restored lock file; that needs the network.
 
 ### 8.0a The stem guard {#a-the-stem-guard}
 
@@ -792,7 +829,19 @@ and ends:
 
 With `--accept-lost-stems`, the script goes on, records `accepted: yes` in the list and `lost-stems-accepted:` with the list's path in the record it writes before dropping the database.
 
-The script starts the database container itself if it is not running. It refuses when that fails or a query fails: `✗ Could not check the current database for volumes with a stem directory`. Make the database reachable and run it again: start `captua`, or, if the unresolved flag keeps `captua` from starting, start the database container alone (`sudo docker compose -f /home/pi/captua/docker-compose.yml -f /home/pi/captua/docker-compose.pi.yml up -d db`). Three states are not refusals: a database that does not exist, which an interrupted restore leaves, holds no volume; a database with no volumes table holds none either; and a schema from before stems has no stem directories. In each, the backup's own images are still checked.
+The script starts the database container itself if it is not running. It refuses when that fails or a query fails: `✗ Could not check the current database for volumes with a stem directory`. Make the database reachable and run it again: start `captua`, or, if the unresolved flag keeps `captua` from starting, start the database container alone (`sudo docker compose -f /home/pi/captua/docker-compose.yml -f /home/pi/captua/docker-compose.pi.yml up -d db`). Three states are not refusals: a database that does not exist, which an interrupted restore leaves, holds no volume; a database with no volumes table and no schema version (`alembic_version`) holds none either; and a schema from before stems has no stem directories. In each, the backup's own images are still checked. From 0.5.0, the script looks for the volumes table under both of its names: `volumes` from 0.5.0, `collections` before.
+
+From 0.5.0, a database that has a schema version but neither a `volumes` nor a `collections` table is a refusal, with nothing changed:
+
+```text
+✗ The current database has a schema version (alembic_version) but neither
+  a volumes nor a collections table, so this script cannot tell which
+  volumes the restore would cut off from their files. The rollback is
+  refused with nothing changed. Check the database by hand before running
+  this again.
+```
+
+A rollback script from before 0.5.0 treats such a database as one with no volumes table.
 
 **The first 0.1.0-beta install.** Once 0.1.0-beta has started and moved files into `<stem>/captures/` (3.3, and for volumes that already had a stem, the start at the end of `update.sh`), the pre-update backup names those files at their old paths. A rollback to it would cut those volumes off, so the guard refuses it. After a failed update with an unresolved record of kind `started-failed`, use `update.sh --resolve-forward` (7.4), not a rollback. A record of kind `migrated-not-restored` means the new version never started, so no file moved for it. After a successful update, install a fixed version with an ordinary update.
 
@@ -804,13 +853,31 @@ No command recovers a volume after an accepted loss yet. A `restore-stem` comman
 2. It stops `captua`.
 3. It checks out the commit in `/var/lib/captua/backups/pre-update-SHA` and syncs the submodules to that commit's pins. With no recorded commit, the code is left as it is.
 4. It drops the database and restores the newest `pre-update-*.sql.gz`, or the dump named on the command line.
-5. It puts back the frontend image recorded for the restored version, when the record names it and the image is still on the unit.
-6. When the restored `backend/pixi.lock` differs from the one the update installed, it runs `pixi install --locked` for it, as the update does. This needs the network for any package that is not in pixi's cache.
-7. It removes the unresolved record and flag, starts `captua`, relaunches the kiosk, and waits up to 300 seconds for the backend to answer `/health`. It then reports, component by component, whether the pixi environment and the frontend image correspond to the restored version. It never rebuilds the frontend image.
+5. From 0.5.0, it ends every sign-in session. Each account has a sign-in generation (`users.token_version`), and the backend refuses a session whose generation is not the account's current one. The restored database holds the backup's generations, so a session from before the rollback could be accepted again. The script raises every account's generation above any value such a session can carry, so everyone signs in again. A database restored from a version before 0.3.1 has no generation, and its sessions are left as they are. The summary reports the step on one of three lines:
 
-In the summary, the pixi environment's line reads `corresponds to the restored version (installed again for the restored backend/pixi.lock)` after step 6, or `does NOT correspond: the install for the restored backend/pixi.lock failed; it needs the network when packages are missing from pixi's cache.`, followed by the command to run. When there is no record of the frontend image that served the restored version, the frontend's line reads `no record of which image was serving when <commit> was deployed; the image was left as it is.`
+   ```text
+   Sign-in:   everyone has been signed out; every session from before the rollback is ended
+   Sign-in:   everyone has been signed out, but sessions from before the rollback may still be valid (see above)
+   Sign-in:   sessions NOT ended; sessions from before the rollback may still be valid (see above)
+   ```
 
-It does not touch `/var/lib/captua/offsite.env`, the rclone config, the files on the card or the bucket, nor the unit's name (2.6), `.env`, `/etc/hosts`, or avahi. A rollback of 0.3.3 is the exception for `.env` and `offsite.env` (8.5).
+   The second means that the script could not read the generations the database held before the restore: if the unit was rolled back to the same backup before, a session from before this rollback may still be valid, so have each person sign out. The third means that the restored database has no generation, or that the change failed. When the change failed, the warning above the summary says to have each person sign out, or to run the SQL statement it gives once the rollback has finished.
+6. From 0.5.0, it removes files made for the database it replaced. The restored database gives the next images and volumes the ids given since the backup, so a reduced preview named by such an id would be shown for the new image, and an export so named offered for the new volume. The script empties `<projects root>/.captua-full-size/`, which holds full-size files fetched from the offsite copy for images of the replaced database; they can be fetched again. It removes each reduced preview, `<stem>/thumbnails/img<N>_1600.jpg`, whose `N` is above the restored database's last image id, and each export, `volume_<N>_*.zip` or `collection_<N>_*.zip`, whose `N` is above its last volume id. It prints:
+
+   ```text
+   ✓ Removed the full-size files fetched before the restore from <directory>.
+   ✓ Removed <n> reduced preview(s) of images whose ids the restored database has not given yet (above <id>).
+   ✓ Removed <n> export(s) of volumes whose ids the restored database has not given yet (above <id>).
+   ```
+
+   When the script cannot read a last id, it removes nothing of that kind and says so. When it cannot read a projects root, as when the drive named in the storage override is disconnected, it names the root and removes nothing in it; once the root can be read again, remove the reduced previews the message names by hand. A file the script cannot remove is reported, and the rollback goes on.
+7. It puts back the frontend image recorded for the restored version, when the record names it and the image is still on the unit. From 0.5.0, when it cannot, and the code was rolled back, it builds the frontend image from the restored code, as `update.sh` builds it. The build needs the npm registry; when it fails, the image is left as it is.
+8. When the code was rolled back, it runs `pixi install --locked` for the restored `backend/pixi.lock`, as the update does, unless the update's record shows that the restored lock file is the one the update installed. This needs the network for any package that is not in pixi's cache. A 0.4.x rollback script runs the install only when the record shows that the two lock files differ.
+9. It removes the unresolved record and flag, starts `captua`, relaunches the kiosk, and waits up to 300 seconds for the backend to answer `/health`. It then reports, component by component, whether the pixi environment and the frontend image correspond to the restored version.
+
+In the summary, the pixi environment's line reads `corresponds to the restored version (installed again for the restored backend/pixi.lock)` after step 8, or `does NOT correspond: the install for the restored backend/pixi.lock failed; it needs the network when packages are missing from pixi's cache.`, followed by the command to run. The frontend's line reads `corresponds to the restored version (the running frontend image is the one recorded when <commit> was deployed)` when step 7 put the image back, and `corresponds to the restored version (built again from the restored code)` after a build. When the build fails, the line begins `UNKNOWN:`, contains `the build from the restored code failed, and it needs the npm registry`, and is followed by the command to run once the unit can reach the registry. With a rollback script from before 0.5.0, when there is no record of the frontend image that served the restored version, the frontend's line reads `no record of which image was serving when <commit> was deployed; the image was left as it is.`; from 0.5.0, that text appears only after `UNKNOWN:`, when the build has failed too.
+
+It does not touch `/var/lib/captua/offsite.env`, the rclone config or the bucket, nor the unit's name (2.6), `.env`, `/etc/hosts`, or avahi. Of the files Captua keeps for its volumes, it removes only those that step 6 names, from 0.5.0; a rollback script from before 0.5.0 removes none of them. A rollback of 0.3.3 is the exception for `.env` and `offsite.env` (8.5).
 
 **Move `offsite.env` aside before rolling back past step 4.** Backends from `ba1688e` (16 October 2026) up to, but not including, `2dda6ac` (24 October 2026) read `offsite.env` but do not encrypt the catalogue dump, so they upload it in plain text. No released version is affected (0.0.0-pre.3 predates the range); the dev superproject pins from `60f05b1` (17 October) to `f429ef7` (24 October) are. A rollback target in that range, with `offsite.env` in place, uploads the plaintext catalogue:
 
@@ -823,6 +890,8 @@ sudo mv /var/lib/captua/offsite.env /var/lib/captua/offsite.env.aside
 Everything written to the database after the dump: captures (their files stay on the card, named by no row), stems given in step 3, keys recorded by `adopt-map` and `adopt` in step 5, counter raises, uploads recorded in step 6, and freed state.
 
 Never roll back after a volume has been freed. The freed files are no longer on the card, the restored database names them as present, and the records that would let an admin restore them from the bucket are gone.
+
+Colour card shots taken after the dump are lost from the database in the same way, and their files stay in the volume's calibration folder, `<stem>/calibration/` under the projects root. In a volume where a colour card set was photographed or retaken after the backup, a file in that folder can have no row in the restored database, or a row made for an earlier shot. A version before 0.5.0 numbers the next set from the database and can replace a file already on disk. The rollback does not reconcile the folder with the database: look at the volume's calibration folder before you photograph the next set there. From 0.5.0, the rollback's closing output says so, and names the version put back when it is a release before 0.5.0.
 
 ### 8.3 When it is safe {#when-it-is-safe}
 
@@ -865,6 +934,19 @@ A rollback from 0.3.3 to 0.3.2 also puts the placeholder names back: afterwards 
 - **What it loses** is what 8.2 lists: records captured on 0.3.3 are not in the restored catalog, and their image files stay on the unit.
 
 After the rollback, the next update to 0.3.3 starts from the beginning.
+
+---
+
+### 8.6 Rolling 0.5.0 back {#rolling-0.5.0-back}
+
+A rollback from 0.5.0 to 0.4.x puts back the database as the update's dump holds it, with the table `collections` (2.8).
+
+- **Run it** as in 8.0. The 0.5.0 rollback script reads both a backup taken on 0.4.x, where the table is `collections`, and a database on 0.5.0, where it is `volumes`.
+- **Everyone signs in again.** The rollback ends every sign-in session (8.1, step 5). After a rollback, close and reopen the browser on the unit, and expect everyone to sign in again. A 0.5.0 page left open on another device uses nothing from the answers of the 0.4.x backend, and Captua asks for the page to be reloaded.
+- **One limit.** If you roll back twice and delete an account between the two rollbacks, a session that account had before the deletion may be valid again after the second rollback, until it expires, at most eight hours after it was last used. It can be valid only when the second rollback comes less than eight hours after the deletion. Have that person sign out.
+- **What stays on the unit.** An export made on 0.5.0 (`volume_<id>_<timestamp>.zip`) of a volume that the backup has stays on disk. 0.4.x does not list it; 0.5.0 lists it again after the next update. The rollback removes the exports of volumes that the backup does not have (8.1, step 6).
+- **Colour cards.** In a volume where a colour card set was photographed or retaken after the backup, look at the volume's calibration folder before you photograph the next set there: 0.4.x numbers the next set from the database and can replace a file already on disk (8.2).
+- **The next update** to 0.5.0 is an ordinary update (2.2 or "Later updates").
 
 ## 9. Fisqua {#fisqua}
 
