@@ -16,7 +16,7 @@ En la columna "Captura rápida" de **Usuarios**, cada operario y cada administra
 - **Los revisores** no pueden usar la captura rápida, y sus filas no tienen interruptor. Cuando le das el rol de revisor a un operario o a un administrador, Captua le desactiva la captura rápida.
 - **La cuenta de pruebas** no puede usar la captura rápida.
 
-Si le desactivas la captura rápida a una persona que todavía tiene fotos en el equipo, Captua quita **Captura rápida** de su barra lateral y, si la persona intenta abrir la pantalla de captura rápida, la lleva a **Resumen**. La persona ya no puede recoger esas fotos por su cuenta. Vuelve a activarle el interruptor para que pueda recogerlas, o ábrelas tú en **Configuración › Almacenamiento** (consulta [Las fotos de otras personas](#other-peoples-pictures)).
+Cuando le desactivas la captura rápida a una persona, ya no puede tomar fotos de captura rápida, y Captua deja de reservarle las cámaras. Si todavía tiene fotos en el equipo, Captua le sigue mostrando **Captura rápida** en la barra lateral, y la persona puede abrir la pantalla para recoger o borrar esas fotos. Allí Captua le muestra: "Un administrador te desactivó la captura rápida. Puedes recoger las fotos que ya tomaste, pero no puedes tomar más." Cuando ya no le quedan fotos, Captua ya no le da acceso a esa pantalla. Tú también puedes abrir las fotos de esa persona en **Configuración › Almacenamiento** (consulta [Las fotos de otras personas](#other-peoples-pictures)).
 
 Captua registra cada cambio del interruptor en **Actividad del sistema**, en **Configuración › Diagnóstico**: "*administrador* cambió el acceso de *persona* a la captura rápida."
 

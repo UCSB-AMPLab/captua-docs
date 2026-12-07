@@ -16,7 +16,7 @@ Quick scan has a switch for each operator and each administrator, in the "Quick 
 - **Reviewers** cannot use quick scan, and their rows have no switch. When you make an operator or an administrator a reviewer, Captua switches quick scan off for them.
 - **The testing account** cannot use quick scan.
 
-When you switch quick scan off for a person who still has pictures on the unit, Captua removes **Quick scan** from their sidebar and sends them to **Overview** when they open the quick scan screen. They can no longer collect those pictures themselves. Switch it on again so they can collect them, or open the pictures yourself in **Settings › Storage** (see [Other people's pictures](#other-peoples-pictures)).
+When you switch quick scan off for a person, they can take no more quick scan pictures, and Captua stops holding the cameras for them. If they still have pictures on the unit, Captua keeps **Quick scan** in their sidebar, and they can open the screen to collect or remove those pictures. There Captua shows: "An administrator turned off quick scan for your account: you can collect the pictures you already took, but you cannot take new ones." When they have no pictures left, Captua no longer gives them that screen. You can also open that person's pictures yourself in **Settings › Storage** (see [Other people's pictures](#other-peoples-pictures)).
 
 Each change of the switch is recorded in **System activity**, in **Settings › Diagnostics**: "*administrator* changed *person*'s access to quick scan."
 
