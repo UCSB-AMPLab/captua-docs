@@ -22,6 +22,8 @@ Some page pairs have to be captured again, and some were never captured. Captua 
 
 When the last one is done, Captua says "You finished the retakes of this volume." and offers to go back to the queue or to retake another volume.
 
+Captua does not send the retaken records for review: you send them, from the volume's page or from the volume's row under "Needs attention", in **Overview**. See [Sending a finished volume for review](/docs/operators/card/#sending-a-finished-volume-for-review).
+
 A retake has to be captured the way the original was: with two cameras if it was a page pair, with one if it was a single image. If the mode doesn't match, Captua tells you which one to choose in "Camera Controls".
 
 ## When there is nothing to capture {#when-there-is-nothing-to-capture}

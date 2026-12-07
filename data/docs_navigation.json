@@ -129,6 +129,9 @@
                 "page": "/docs/operators/retakes"
               },
               {
+                "page": "/docs/operators/freeing-space"
+              },
+              {
                 "page": "/docs/operators/card"
               },
               {
@@ -291,6 +294,9 @@
               },
               {
                 "page": "/docs/operators/retakes"
+              },
+              {
+                "page": "/docs/operators/freeing-space"
               },
               {
                 "page": "/docs/operators/card"
