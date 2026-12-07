@@ -1194,6 +1194,7 @@ The routes below are in the code and are not discussed elsewhere on this page. T
 | Method | Path | Role | Purpose |
 |---|---|---|---|
 | `GET` | `/auth/users/{user_id}` | admin | One user by id. |
+| `PATCH` | `/auth/users/{user_id}/quick-scan` | admin | From 0.5.0. Switches quick scan on or off for an administrator or an operator; `422` `quick_scan_not_for_role` for any other role, `409` `testing_account` for the testing account. Logged as `user_quick_scan_changed`. |
 
 From 0.4.0, `POST /auth/login` and `POST /auth/password-reset` answer a locked account or client with `429`, `Retry-After` in seconds, and `detail` `{code, message}`: `account_locked` when the account is locked, whether or not the client is too, and `machine_locked` when only the client is. An account locks after 5 failures and a client address after 20, within 900 seconds, for 300 seconds. A successful sign-in or password change clears the account's count only (`_lockout`, `auth.py`; `app/core/login_throttle.py`).
 
@@ -1283,6 +1284,33 @@ Only the route added in 0.4.0 is listed here.
 | Method | Path | Role | Purpose |
 |---|---|---|---|
 | `GET` | `/network/tailscale` | admin, operator, reviewer, testing | `{installed, state, online, name, addresses, health, needs_login}` from `tailscale status --json --peers=false`, run as the backend's user. `health` is the number of health warnings; no text written by Tailscale is returned. Without the binary, `installed: false`. `503` `tailscale_unavailable` when its status cannot be read. |
+
+### quick-scan (`/quick-scan`) {#undocumented-quick-scan}
+
+From 0.5.0. `quick_scan` is the role of a "Quick scan only" account, admitted by `app/core/space_routes.py`; the testing account is admitted to none of these routes. Every owner's route answers `404` for a session that is not the caller's own. A failure to write an administrator's reading to the system log refuses the read with `500` `quick_scan_log_failed` (`app/api/quick_scan_admin.py`).
+
+| Method | Path | Role | Purpose |
+|---|---|---|---|
+| `GET` | `/quick-scan/session` | admin, operator, quick_scan | The caller's open quick scan session, or `{"session": null}`. |
+| `POST` | `/quick-scan/session` | admin and operator with quick scan switched on (`needs_quick_scan`), quick_scan | Starts a session on the active projects root. `409` `quick_scan_session_open` while the caller has one; `409` `quick_scan_holds_cameras` or `cameras_in_use` while another person holds or uses the cameras (`app/core/camera_hold.py`). |
+| `POST` | `/quick-scan/session/finish` | admin, operator, quick_scan | The caller's session no longer holds the cameras; the pictures stay. `404` without an open session. |
+| `POST` | `/quick-scan/hold/release` | admin | Releases every camera hold; answers `{released: [usernames]}`. Logged as `quick_scan_hold_released`. |
+| `POST` | `/quick-scan/sessions/{session_id}/capture` | admin and operator with quick scan switched on (`needs_quick_scan`), quick_scan | Body `{cameras: both, left or right, client_capture_id}`. One JPEG with each camera asked for, `both` numbered right camera then left camera. Refusals with `{code, message}` are listed in the route's docstring (`app/api/quick_scan.py`). |
+| `GET` | `/quick-scan/sessions/{session_id}/images/{seq}/thumbnail` | admin, operator, quick_scan | A picture's thumbnail, from the caller's own session only (`404` otherwise). |
+| `GET` | `/quick-scan/sessions/{session_id}/images/{seq}/file` | admin, operator, quick_scan | A picture, from the caller's own session only. |
+| `DELETE` | `/quick-scan/sessions/{session_id}/images/{seq}` | admin, operator, quick_scan | Deletes one picture; clears a recorded download. |
+| `GET` | `/quick-scan/sessions/{session_id}/download` | admin, operator, quick_scan | The pictures as a ZIP with no compression, streamed; the download is recorded once the last byte is sent. |
+| `POST` | `/quick-scan/sessions/{session_id}/collected` | admin, operator, quick_scan | After a recorded download only (`409` `quick_scan_not_downloaded`): removes the pictures from the unit. Logged as `quick_scan_collected`. |
+| `POST` | `/quick-scan/sessions/{session_id}/discard` | admin, operator, quick_scan | Removes the pictures without collecting them. Logged as `quick_scan_discarded`. |
+| `GET` | `/quick-scan/usb-drives` | admin, operator, quick_scan | `{drives, active, busy}`: the USB drives a copy may go to, the caller's own copy running now, and whether the unit's one copy slot is taken. `403` `quick_scan_usb_unit_only` unless the request comes from the unit's own screen. |
+| `POST` | `/quick-scan/sessions/{session_id}/usb-copy` | admin, operator, quick_scan | Body `{device}`. Copies the pictures to a USB drive on the unit, reads each back against its stored SHA-256, unmounts the drive, then removes them; answers `{job_id}` with `202`. `403` `quick_scan_usb_unit_only` as above; `409` `usb_empty`, `usb_copy_busy`; `422` `usb_not_eligible`; `503` `backend_restarting`. |
+| `GET` | `/quick-scan/sessions/{session_id}/usb-copy/status/{job_id}` | admin, operator, quick_scan | The copy's status, for the person who started it only, with `removed` and `kept` (why nothing was removed after a complete copy). |
+| `GET` | `/quick-scan/sessions` | admin | Every session on the unit: owner, dates, number of pictures, size, state and the earliest removal date, with the totals. No picture is named. |
+| `GET` | `/quick-scan/sessions/{session_id}/admin` | admin | One session and its pictures. Logged as `quick_scan_opened_by_admin` for another person's session. |
+| `GET` | `/quick-scan/sessions/{session_id}/admin/images/{seq}/thumbnail` | admin | A thumbnail of any session; writes the opening line first when none was written for this administrator and session in the last 10 minutes. |
+| `GET` | `/quick-scan/sessions/{session_id}/admin/images/{seq}/file` | admin | A picture of any session. Logged as `quick_scan_picture_opened_by_admin`. |
+| `GET` | `/quick-scan/sessions/{session_id}/admin/download` | admin | The session's pictures as a ZIP, a copy that records no download and removes nothing. Logged as `quick_scan_downloaded_by_admin`. |
+| `DELETE` | `/quick-scan/sessions/{session_id}/admin` | admin | Removes the session's pictures; `409` `quick_scan_capture_running` while a capture is in flight. Logged as `quick_scan_deleted_by_admin`. |
 
 ---
 
