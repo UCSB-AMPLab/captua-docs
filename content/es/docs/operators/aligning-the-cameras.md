@@ -11,8 +11,9 @@ Captua puede medir qué tan bien alineada está cada cámara con la página que 
 
 1. En la pantalla de captura, presiona "Revisar cámaras" y luego "Revisar la alineación con la tarjeta".
 2. En "Imprimir la tarjeta", elige "Carta" o "A4".
-3. Imprímela al 100 %, nunca con la opción de ajustar a la página. Comprueba con una regla que la línea de 200 mm mida 200 mm.
+3. Imprímela al 100 %, nunca con la opción de ajustar a la página. Comprueba con una regla que la línea de 200 mm (7 7/8 in) mida 200 mm.
 4. Plastifica la tarjeta con película mate para que las luces no se reflejen en ella.
+5. Con un bisturí y una regla metálica, recorta la tarjeta plastificada por el borde exterior de la línea negra del lado del pliegue, sin apartarte más de 0,5 mm (1/64 in) de la línea. El borde recortado es el que pones contra el pliegue central, y cualquier error en el corte altera la lectura de Captua.
 
 ## Fotografiar la tarjeta con cada cámara {#photograph-the-card-with-each-camera}
 
@@ -34,7 +35,7 @@ Debajo del resultado, Captua indica qué hacer:
 
 - **Giro**: "Gira la cámara en el sentido de las manecillas del reloj" o en el sentido contrario, mirándola desde atrás.
 - **Inclinación**: "Inclina la cámara para que apunte más hacia el pliegue central", hacia el borde exterior de la página o hacia el extremo de la tarjeta marcado con A o con B.
-- **Lado del pliegue**: cuántos milímetros de la página de enfrente entran en la foto, o cuántos milímetros de esta página quedan fuera de la foto junto al pliegue central. Si falta demasiado, Captua dice "Mueve la cámara hacia el pliegue central."
+- **Lado del pliegue**: cuánto de la página de enfrente entra en la foto, o cuánto de esta página queda fuera de la foto junto al pliegue central, en milímetros y en pulgadas. Si falta demasiado, Captua dice "Mueve la cámara hacia el pliegue central."
 
 Presiona "Detalles" para ver las medidas en grados, la resolución en la tarjeta y cuántos de los cuatro cuadros de la tarjeta leyó Captua.
 

@@ -11,8 +11,9 @@ Captua can measure how each camera is aligned with the page it photographs. You 
 
 1. On the capture screen, click "Check cameras", then "Check alignment with the card".
 2. Under "Print the card", choose "Letter" or "A4".
-3. Print it at 100% scale, never "fit to page". Check with a ruler that the 200 mm line measures 200 mm.
+3. Print it at 100% scale, never "fit to page". Check with a ruler that the 200 mm (7 7/8 in) line measures 200 mm.
 4. Laminate the card with matte film, so that the lights leave no glare on it.
+5. Trim the laminated card along the outer edge of the black line on its gutter side, with a knife and a metal ruler. Keep the cut within 0.5 mm (1/64 in) of the line: the cut edge is what you lay against the gutter, and any error in the cut goes into Captua's reading.
 
 ## Photograph the card with each camera {#photograph-the-card-with-each-camera}
 
@@ -34,7 +35,7 @@ Below the result, Captua says what to do:
 
 - **Rotation**: "Turn the camera clockwise" or "counterclockwise", as seen from behind the camera.
 - **Tilt**: "Tip the camera so that it points more toward the gutter", toward the outer edge of the page, or toward the end of the card marked A or B.
-- **Gutter**: how many millimeters of the facing page the picture includes, or how many millimeters of this page are missing next to the gutter. If too much is missing, Captua says "Move the camera toward the gutter."
+- **Gutter**: how much of the facing page the picture includes, or how much of this page is missing next to the gutter, in millimeters and in inches. If too much is missing, Captua says "Move the camera toward the gutter."
 
 Click "Details" for the measurements in degrees, the resolution on the card and how many of the card's four squares Captua read.
 
