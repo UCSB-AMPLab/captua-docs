@@ -120,6 +120,9 @@
                 "page": "/docs/operators/starting-the-day"
               },
               {
+                "page": "/docs/operators/aligning-the-cameras"
+              },
+              {
                 "page": "/docs/operators/choosing-a-volume"
               },
               {
@@ -291,6 +294,9 @@
             "items": [
               {
                 "page": "/docs/operators/starting-the-day"
+              },
+              {
+                "page": "/docs/operators/aligning-the-cameras"
               },
               {
                 "page": "/docs/operators/choosing-a-volume"
