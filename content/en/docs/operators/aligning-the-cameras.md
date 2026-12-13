@@ -77,7 +77,7 @@ Any user who can take test captures can check the alignment. Captua does not rec
 
 An administrator records the alignment. Captua asks for it in **Overview**, with the notice "Record the cameras' alignment", when it has no record for the cameras or when the cameras were connected as another pair. In that notice, an administrator clicks "Record the alignment", photographs each card with its camera, and clicks "Done". An administrator who is checking the alignment can also click "Record the cameras' alignment" at the top of the dialog.
 
-A record made with an earlier version of the card no longer counts: Captua treats it as it treats a record for another pair of cameras, and asks for the alignment to be recorded again.
+A record made with an earlier version of the card no longer counts. Captua says so in the notice, and asks you to print the current cards and record the alignment again.
 
 ## When a camera needs adjusting {#when-a-camera-needs-adjusting}
 
