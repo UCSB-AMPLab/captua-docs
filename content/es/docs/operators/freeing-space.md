@@ -9,10 +9,10 @@ Captua guarda las imágenes en la tarjeta de memoria del equipo, y cada captura 
 
 ## Qué pasa cuando liberas espacio {#what-happens-when-you-free-space}
 
-Captua quita de la tarjeta las imágenes y las vistas previas del volumen que ya están verificadas en la copia externa. No quita nada que no esté allí.
+Captua quita de la tarjeta los archivos del volumen que ya están verificados en la copia externa: las imágenes y las vistas previas de las capturas en RAW. No quita nada que no esté allí.
 
 - Las imágenes siguen guardadas en la copia externa.
-- Captua conserva las miniaturas en el equipo, así que puedes seguir consultando el volumen.
+- Captua conserva en el equipo la miniatura de cada imagen, de 600 píxeles en su lado más largo, y una vista previa reducida, de 1.600 píxeles en su lado más largo. Puedes seguir consultando el volumen y revisando sus páginas.
 - Más adelante, un administrador puede restaurar las imágenes en la tarjeta. Solo un administrador puede hacerlo.
 
 ## Cuándo hacerlo {#when-to-do-it}
@@ -68,4 +68,12 @@ Si debajo de ese mensaje Captua te dice que dejó volúmenes fuera de la lista, 
 
 ## Si necesitas ver una imagen que ya no está en la tarjeta {#if-you-need-to-see-an-image-that-is-no-longer-on-the-card}
 
-En un volumen del que liberaste espacio, Captua muestra las miniaturas, pero no las imágenes en tamaño completo. Si necesitas ver una en tamaño completo, pídele a un administrador que restaure en la tarjeta las imágenes del volumen.
+En un volumen del que liberaste espacio, Captua no muestra las imágenes en tamaño completo, sino la vista previa reducida de cada una, con el rótulo "Vista previa reducida (1.600 px)". Sobre la imagen, Captua muestra "Imagen guardada en la copia externa".
+
+Si necesitas ver una imagen en tamaño completo, presiona "Volver a descargar en tamaño completo". Pueden hacerlo los administradores y los operarios, en un equipo que pueda leer la copia externa. Mientras descarga la imagen de la copia externa, Captua muestra "Descargando en tamaño completo…" en el botón. Luego muestra la imagen en tamaño completo, con el rótulo "Tamaño completo temporal", y la conserva en el equipo durante 24 horas desde la descarga. Pasadas las 24 horas, la quita del equipo y vuelve a mostrar la vista previa reducida. El espacio del volumen sigue liberado.
+
+- Si Captua muestra "No hay suficiente espacio libre en el equipo para descargar la imagen en tamaño completo.", primero libera espacio.
+- Si Captua muestra "Se están descargando otras imágenes. Vuelve a intentarlo en un momento.", espera y presiona el botón de nuevo.
+- Si Captua muestra "No se pudo descargar la imagen en tamaño completo. Vuelve a intentarlo más tarde.", inténtalo más tarde.
+
+Para volver a tener en la tarjeta todas las imágenes de un volumen, pídele a un administrador que lo restaure.

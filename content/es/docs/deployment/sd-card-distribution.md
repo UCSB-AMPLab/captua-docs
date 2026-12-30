@@ -24,7 +24,7 @@ El navegador llama a la API en `/api`, en el mismo origen que la página, y Ngin
 
 ### 0. Instalar Captua en la tarjeta maestra {#install-captua-on-the-master-card}
 
-Graba en la tarjeta **Raspberry Pi OS Lite (64-bit)**, basado en Debian 13 "Trixie", que corresponde a la opción "Raspberry Pi OS Lite (64-bit)" de Raspberry Pi Imager, o **Raspberry Pi OS (Legacy, 64-bit) Lite**, basado en Debian 12 "Bookworm". Captua 0.4.0 y las versiones posteriores se pueden instalar en cualquiera de los dos. En un equipo con cámaras Canon, Captua funciona igual en los dos. En un equipo con cámaras Pi, la previsualización, los controles de enfoque y zoom y la captura en RAW solo están disponibles en Bookworm; en Trixie, Captua captura imágenes JPEG y cada cámara enfoca por sí sola antes de cada captura. En las opciones de personalización de Imager, usa `pi` como nombre de usuario: `scripts/captua.service` ejecuta el servicio como `pi` desde `/home/pi/captua`, y el instalador del quiosco espera ese mismo usuario. Configura allí también la red y SSH (consulta [Qué debe hacer quien recibe la tarjeta](#what-the-recipient-needs-to-do)).
+Graba en la tarjeta **Raspberry Pi OS Lite (64-bit)**, basado en Debian 13 "Trixie", que corresponde a la opción "Raspberry Pi OS Lite (64-bit)" de Raspberry Pi Imager, o **Raspberry Pi OS (Legacy, 64-bit) Lite**, basado en Debian 12 "Bookworm". Captua 0.4.0 y las versiones posteriores se pueden instalar en cualquiera de los dos. En un equipo con cámaras Canon, Captua funciona igual en los dos. En un equipo con cámaras Pi, la previsualización, los controles de enfoque y zoom y la captura en RAW solo están disponibles en Bookworm; en Trixie, Captua captura imágenes JPEG y, antes de cada captura, pone el lente de cada cámara en la posición que encontró con "Calibrar el enfoque" (consulta [El enfoque en Trixie](/guia/instalacion/pi5-imx519/#focus-on-trixie)). Captua mueve el lente con `v4l2-ctl`, del paquete `v4l-utils`, que instala `setup.sh`. En las opciones de personalización de Imager, usa `pi` como nombre de usuario: `scripts/captua.service` ejecuta el servicio como `pi` desde `/home/pi/captua`, y el instalador del quiosco espera ese mismo usuario. Configura allí también la red y SSH (consulta [Qué debe hacer quien recibe la tarjeta](#what-the-recipient-needs-to-do)).
 
 Después, en la Pi, con la cuenta `pi` y conexión a internet, ejecuta:
 
@@ -38,8 +38,7 @@ Cierra la sesión y vuelve a iniciarla, para que la cuenta `pi` tenga los permis
 
 ```bash
 curl -fsSL https://pixi.sh/install.sh | PIXI_VERSION=v0.73.0 bash
-git config --global url."https://github.com/".insteadOf "git@github.com:"
-git clone --recurse-submodules https://github.com/UCSB-AMPLab/captua.git ~/captua
+git clone https://github.com/UCSB-AMPLab/captua.git ~/captua
 cd ~/captua
 sudo ./scripts/setup.sh
 sudo ./scripts/install-service.sh
@@ -50,7 +49,7 @@ sudo ./scripts/installkb.sh
 sudo ./scripts/install-kiosk-service.sh
 ```
 
-- La línea `git config` va antes de clonar porque `.gitmodules` registra los submódulos con direcciones SSH (`git@github.com:`) y la Pi no tiene una clave SSH para GitHub: con esa línea, git los descarga por HTTPS. Los repositorios son públicos, así que no necesitas ningún token para clonarlos.
+- El repositorio es público: lo clonas por HTTPS y no necesitas una clave de GitHub ni un token.
 - La versión de pixi está fijada en `PIXI_VERSION`, en `scripts/setup.sh`: las versiones anteriores no pueden leer el `pixi.lock` del repositorio.
 - `setup.sh` crea `.env` a partir de `.env.example`, construye la imagen del frontend, instala el entorno del backend, asigna el nombre del equipo (paso 1) y aplica las migraciones de la base de datos. Necesita conexión a internet; después, el equipo funciona sin ella.
 - `install-service.sh` instala y habilita `captua.service` y `captua-secrets.service`, pero no inicia `captua`; para eso está la línea `systemctl start`. Las dos líneas `curl` comprueban que el backend y la interfaz responden.
@@ -151,7 +150,7 @@ El resultado será `captua-master.img.gz`. En Windows puedes usar una herramient
 {{< callout type="warning" title="Nunca añadas credenciales a `.env` manualmente" >}}
 La generación por equipo descrita arriba solo cubre `SECRET_KEY`, `DATABASE_PASSWORD` y `BOOTSTRAP_TOKEN`. No cubre lo que añadas tú al preparar una tarjeta: la imagen y todas sus copias incluirán todo lo que contenga `.env` en ese momento. Ya encontramos una tarjeta que tenía en `~/dtk/.env`, en texto plano, un token personal de acceso a GitHub vigente; no lo había añadido el software.
 
-La preparación del equipo no necesita ningún token: los repositorios son públicos, así que los clonas por HTTPS sin token, y `setup.sh` hace que las descargas posteriores de los submódulos también usen HTTPS. Si alguna vez necesitas descargar un repositorio privado, introduce el token en una solicitud interactiva para que nunca aparezca en la línea de comandos y elimina la variable al terminar:
+Para preparar el equipo no necesitas ningún token: el repositorio es público, así que lo clonas por HTTPS, y por HTTPS se descargan también las actualizaciones posteriores. Si alguna vez necesitas descargar un repositorio privado, introduce el token en una solicitud interactiva para que nunca aparezca en la línea de comandos y elimina la variable al terminar:
 
 ```bash
 read -rs -p "Token: " GH_TOKEN && export GH_TOKEN

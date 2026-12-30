@@ -14,17 +14,10 @@ CHDK is not installed onto the camera's own firmware. It boots from a specially 
 
 ## What you need {#what-you-need}
 
-- **Two Canon A2500 cameras.** The card-preparation tool (`tools/flash_chdk.py`) downloads and installs CHDK 1.6.1-6315 for the A2500 running firmware 1.00A specifically; it is not a general CHDK installer for other Canon models.
+- **Two Canon A2500 cameras.** Captua has been run with A2500 cameras on firmware 1.00A under CHDK 1.5.1. The card-preparation tool (`tools/flash_chdk.py`) installs a later version, CHDK 1.6.1-6315, which has not yet been tested with Captua. Since December 2026 that file is no longer available for download, so the tool can prepare a card only on a Mac that already has a copy of it. The tool is only for the A2500 running firmware 1.00A; it is not a general CHDK installer for other Canon models.
 - **Two SD cards**, one per camera, each prepared as described below.
-- **A Mac**, with its own clone of the `pychdk` repository (`https://github.com/UCSB-AMPLab/pychdk`, at tag `v0.1.3` — the version this appliance's backend is pinned to, in `backend/requirements.txt` and `backend/pixi.toml`) to prepare the cards from. `pychdk` is not part of the Captua checkout, and installing it as a Python package — which is all the backend itself does — does not bring the card-preparation tool along either: it lives only under `tools/` in the repository, which packaging leaves out. `tools/flash_chdk.py` only runs on macOS — it drives the Mac's own `diskutil` to format and write the card.
+- **A Mac**, with its own clone of the `pychdk` repository (`https://github.com/UCSB-AMPLab/pychdk`, at tag `v0.1.4` — the version this appliance's backend is pinned to, in `backend/requirements.txt` and `backend/pixi.toml`) to prepare the cards from. `pychdk` is not part of the Captua checkout, and installing it as a Python package — which is all the backend itself does — does not bring the card-preparation tool along either: it lives only under `tools/` in the repository, which packaging leaves out. `tools/flash_chdk.py` only runs on macOS — it drives the Mac's own `diskutil` to format and write the card.
 - **A USB cable** per camera, to connect it to the appliance.
-
-{{< callout type="important" title="Capture over USB is not proven on this hardware yet" >}}
-
-The appliance takes the picture over the USB cable: the image is sent straight down the wire and is never written to the camera's own SD card. This streamed capture has never been run against an A2500. If it fails, neither `pychdk` v0.1.3 nor this backend falls back to shooting onto the card, so the capture fails outright rather than quietly producing a file somewhere else, and the state the camera is left in is not known. A capture that fails this way also drops the camera: the backend closes its session and takes it out of the device list, and the next scan has to open it again. Whether it comes back cleanly, and whether preview still works when it does, is not established either — the same test would settle all of it. The backend's log names the error.
-
-Whether streamed capture works on these bodies is not yet known. That test is on the bench-test list. Until it has been done, treat capture on the A2500 as unproven, and do not plan a digitization session around it.
-{{< /callout >}}
 
 ## Telling Captua which cameras the unit has {#selecting-the-chdk-backend}
 
@@ -52,7 +45,7 @@ Cards are prepared with `tools/flash_chdk.py`, on a Mac, from a clone of the `py
 ```bash
 git clone https://github.com/UCSB-AMPLab/pychdk.git
 cd pychdk
-git checkout v0.1.3
+git checkout v0.1.4
 python3 tools/flash_chdk.py
 ```
 
@@ -85,12 +78,36 @@ Re-preparing a card keeps this identity rather than replacing it, so a camera's 
 Connect both cameras to the appliance over USB and switch them on.
 
 {{< callout type="warning" appearance="simple" >}}
-The appliance's ordinary web interface only shows a camera's model and its index, and treats any index it lists as fine to use — it does not show a camera's parity, or any error explaining why a camera should not be trusted. Do not rely on it to confirm the cameras are actually ready.
+If Captua cannot capture with a connected camera (for example, two cameras with the same parity), Overview marks it "Cannot capture" and asks you to press "Check cameras" to see why.
 {{< /callout >}}
 
-Read the authenticated device list instead — `GET /cameras/devices`, the same call documented under "Assigning a camera's parity" below. There, each connected body should appear with its model, its page parity (odd or even), and no error. A body that has neither a USB serial nor an identity of its own yet — which happens with these compacts before a parity has ever been assigned to them — shows an error there saying it needs a parity assigned before it can capture; assigning one, as described below, is also what gives it that identity.
+An administrator can also read the authenticated device list — `GET /cameras/devices`, the same call documented under "Assigning a camera's parity" below. There, each connected body should appear with its model, its page parity (odd or even), and no error. A body that has neither a USB serial nor an identity of its own yet — which happens with these compacts before a parity has ever been assigned to them — shows an error there saying it needs a parity assigned before it can capture; assigning one, as described below, is also what gives it that identity.
 
 If you have just re-flashed a card, or changed a parity by hand, ask the appliance to rescan (`POST /cameras/rescan`) rather than trusting what an earlier check found — a rescan re-reads every connected camera's card. A rescan needs an administrator or operator login; reading the device list needs any login.
+
+## What Captua sets on each camera {#what-captua-sets-on-each-camera}
+
+Each time Captua opens a camera, it puts the camera in ALT mode and in shooting mode. Then it:
+
+1. releases any focus lock the camera kept;
+2. moves the zoom to the step stored for that camera, if one is stored;
+3. restores the focus stored for that camera, if it was stored at that zoom step. With no focus stored, the camera focuses before every picture;
+4. sets the camera's clock to the unit's time, when the two differ by more than 5 seconds;
+5. sets the shooting mode to P, the ND filter out, the flash off, the JPEG quality to the highest and the picture size to the largest, 4608 × 3456 pixels;
+6. sets the white balance and the ISO that an administrator chose under "Exposure" in **Settings › Cameras**, if one chose them.
+
+Captua reads back each setting of steps 5 and 6. When the camera refuses a setting, or reads it back with another value, Captua writes the setting in the backend's log and goes on capturing with the camera's own setting. The device list (`GET /cameras/devices`) names such a setting of step 5 in `settings_unconfirmed`.
+
+### Exposure {#exposure}
+
+For these cameras, Captua offers two lists in the "Exposure" card of **Settings › Cameras**: "White balance" and "ISO". Captua shows the card only to an administrator.
+
+- **"White balance"**: "Auto", "Daylight", "Cloudy", "Tungsten", "Fluorescent" and "Fluorescent H".
+- **"ISO"**: "Auto", "100", "200", "400", "800" and "1600".
+
+Each list also has "Left to the camera": Captua then does not change that value. Captua fills the lists only once it has opened the cameras; until then it shows "Captua has not read the cameras' choices yet. Open the capture screen, then come back here."
+
+When you click "Save", Captua sets the values on every open camera at once, reads them back, and shows "Exposure saved. Captua has set these values on the cameras that are open." Captua sets the values on a camera that is not open when it opens the camera. Under the lists, Captua shows each open camera with the values it read back, and names the values it could not set: "Captua could not set these values: …".
 
 ## Assigning a camera's parity {#assigning-a-cameras-parity}
 
@@ -140,7 +157,7 @@ Both cards end up rewritten, and the pair comes back with one shooting odd pages
 {{< callout type="note" appearance="simple" >}}
 Work through these in order — later causes look identical to earlier ones from the camera list alone, and chasing the wrong one first costs time.
 
-- **No cameras appear at all, on either camera:** confirm the backend is actually set to CHDK (see above) and that the backend service was restarted after the change. A picamera2-configured appliance can never show a camera connected this way at all — picamera2 only looks for the Pi's own ribbon-cable sensor, not a USB device. A gPhoto2-configured appliance is a softer case: it speaks a general-purpose USB photography protocol, so it is not safe to assume that *nothing* appearing, or *something* appearing, tells you which backend is actually running — check the `.env` file itself rather than reasoning backward from what the camera list shows.
+- **No cameras appear at all, on either camera:** confirm the backend is actually set to CHDK (see above) and that the backend service was restarted after the change. A picamera2-configured appliance can never show a camera connected this way at all — picamera2 only looks for the Pi's own ribbon-cable sensor, not a USB device. A gPhoto2-configured appliance is a softer case: it speaks a general-purpose USB photography protocol, so it is not safe to assume that *nothing* appearing, or *something* appearing, tells you which backend is actually running — check which kind of camera Captua uses: "Canon A2500 cameras (CHDK)" should be the kind chosen under **Settings › Cameras**, or, if no kind is chosen there, check that the `.env` file does not name another kind: without that line, Captua uses the kind of the cameras that are connected.
 - **One particular camera does not appear, and you are sure its card was prepared correctly:** confirm CHDK actually booted on it. An unprepared or badly prepared card still shows up over USB (see further down) — the camera just answers as an ordinary Canon compact, not as a CHDK body — so the appliance will not recognize it either way. Re-check the card.
 - **Still missing, and you cannot otherwise account for it:** check the backend's own log at `/var/log/captua/capture_service.log`. A camera that the appliance could not use is silently left out of the device list; the log is the only place that says why. The backend logs every failure to open a camera through one and the same message, whatever actually went wrong — read its exact wording rather than assuming which of these it is:
   - **It could not be opened, and the message names a permissions problem** (access denied, or similar wording) — this is the udev rule; see below.

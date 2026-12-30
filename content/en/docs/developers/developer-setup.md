@@ -28,23 +28,22 @@ The development stack runs in Docker images that contain Node and Python, so a d
 
 ## Cloning the repository {#cloning-the-repository}
 
-Clone the repository with its submodules:
+Clone the repository:
 
 ```bash
-git clone --recurse-submodules git@github.com:UCSB-AMPLab/digitization-toolkit-software.git
-cd digitization-toolkit-software
+git clone https://github.com/UCSB-AMPLab/captua.git
+cd captua
 ```
 
-The submodules are addressed over SSH, so the clone needs an SSH key registered with GitHub.
+To push branches, clone over SSH instead (`git@github.com:UCSB-AMPLab/captua.git`), with an SSH key registered with GitHub.
 
 The checkout has this structure:
 
 ```text
 .
-├── backend                 # FastAPI backend (submodule)
-├── frontend                # SvelteKit frontend (submodule)
-├── wiki                    # project wiki (submodule)
-├── docs
+├── backend                 # FastAPI backend
+├── frontend                # SvelteKit frontend
+├── assets
 ├── scripts                 # start, setup, update and provisioning scripts
 ├── docker-compose.yml      # base stack: database, production frontend, optional backend
 ├── docker-compose.dev.yml  # development overlay: Vite dev server

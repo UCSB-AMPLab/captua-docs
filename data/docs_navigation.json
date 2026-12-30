@@ -120,6 +120,9 @@
                 "page": "/docs/operators/starting-the-day"
               },
               {
+                "page": "/docs/operators/aligning-the-cameras"
+              },
+              {
                 "page": "/docs/operators/choosing-a-volume"
               },
               {
@@ -130,6 +133,9 @@
               },
               {
                 "page": "/docs/operators/freeing-space"
+              },
+              {
+                "page": "/docs/operators/quick-scan"
               },
               {
                 "page": "/docs/operators/card"
@@ -183,6 +189,9 @@
               },
               {
                 "page": "/docs/administrators/the-testing-space"
+              },
+              {
+                "page": "/docs/administrators/quick-scan"
               }
             ]
           }
@@ -287,6 +296,9 @@
                 "page": "/docs/operators/starting-the-day"
               },
               {
+                "page": "/docs/operators/aligning-the-cameras"
+              },
+              {
                 "page": "/docs/operators/choosing-a-volume"
               },
               {
@@ -297,6 +309,9 @@
               },
               {
                 "page": "/docs/operators/freeing-space"
+              },
+              {
+                "page": "/docs/operators/quick-scan"
               },
               {
                 "page": "/docs/operators/card"
@@ -350,6 +365,9 @@
               },
               {
                 "page": "/docs/administrators/the-testing-space"
+              },
+              {
+                "page": "/docs/administrators/quick-scan"
               }
             ]
           }

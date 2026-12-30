@@ -24,7 +24,7 @@ The browser calls the API at `/api` on the page's own origin, and Nginx on port 
 
 ### 0. Install Captua on the master card {#install-captua-on-the-master-card}
 
-Flash **Raspberry Pi OS Lite (64-bit)** on Debian 13 "Trixie", which is the plain "Raspberry Pi OS Lite (64-bit)" entry in Raspberry Pi Imager, or **Raspberry Pi OS (Legacy, 64-bit) Lite**, Debian 12 "Bookworm". Captua 0.4.0 and later can be installed on either. A unit with Canon cameras works the same on both. A unit with Pi cameras has the preview, the focus and zoom controls and RAW capture only on Bookworm; on Trixie it captures JPEG images, and each camera focuses by itself before every capture. In Imager's customisation options, set the username to `pi`: `scripts/captua.service` runs the service as `pi` from `/home/pi/captua`, and the kiosk installer expects the same user. Set up the network and SSH there as well (see [What the Recipient Needs to Do](#what-the-recipient-needs-to-do)).
+Flash **Raspberry Pi OS Lite (64-bit)** on Debian 13 "Trixie", which is the plain "Raspberry Pi OS Lite (64-bit)" entry in Raspberry Pi Imager, or **Raspberry Pi OS (Legacy, 64-bit) Lite**, Debian 12 "Bookworm". Captua 0.4.0 and later can be installed on either. A unit with Canon cameras works the same on both. A unit with Pi cameras has the preview, the focus and zoom controls and RAW capture only on Bookworm; on Trixie it captures JPEG images, and Captua sets each camera's lens before every capture, at the position found with "Calibrate focus" (see [Focus on Trixie](/docs/deployment/pi5-imx519/#focus-on-trixie)). Captua sets the lens through `v4l2-ctl`, from the `v4l-utils` package, which `setup.sh` installs. In Imager's customisation options, set the username to `pi`: `scripts/captua.service` runs the service as `pi` from `/home/pi/captua`, and the kiosk installer expects the same user. Set up the network and SSH there as well (see [What the Recipient Needs to Do](#what-the-recipient-needs-to-do)).
 
 Then, on the Pi, as `pi`, with an internet connection:
 
@@ -38,8 +38,7 @@ Log out and back in, so that the `pi` account is in the `docker` group, then con
 
 ```bash
 curl -fsSL https://pixi.sh/install.sh | PIXI_VERSION=v0.73.0 bash
-git config --global url."https://github.com/".insteadOf "git@github.com:"
-git clone --recurse-submodules https://github.com/UCSB-AMPLab/captua.git ~/captua
+git clone https://github.com/UCSB-AMPLab/captua.git ~/captua
 cd ~/captua
 sudo ./scripts/setup.sh
 sudo ./scripts/install-service.sh
@@ -50,7 +49,7 @@ sudo ./scripts/installkb.sh
 sudo ./scripts/install-kiosk-service.sh
 ```
 
-- The `git config` line comes before the clone because `.gitmodules` registers the submodules over SSH (`git@github.com:`), and the Pi has no GitHub key: the line makes git fetch them over HTTPS. The repositories are public, so the clone needs no token.
+- The repository is public, so you clone it over HTTPS and need neither a GitHub key nor a token.
 - pixi is pinned to the version in `PIXI_VERSION` in `scripts/setup.sh`: older versions cannot read the committed `pixi.lock`.
 - `setup.sh` creates `.env` from `.env.example`, builds the frontend image, installs the backend environment, names the unit (step 1), and applies the database migrations. It needs the internet; the card does not need it afterwards.
 - `install-service.sh` installs and enables `captua.service` and `captua-secrets.service`, but does not start `captua`; `systemctl start` does, and the two `curl` lines check that the backend and the interface answer.
@@ -151,7 +150,7 @@ The result is `captua-master.img.gz`. On Windows, you can use a compression tool
 {{< callout type="warning" title="Never add a credential to `.env` by hand" >}}
 The per-unit generation above covers `SECRET_KEY`, `DATABASE_PASSWORD`, and `BOOTSTRAP_TOKEN`. It does not cover anything you add yourself while preparing a card — and whatever sits in `.env` at imaging time is copied into every clone of that image. A card has been found with a live GitHub personal access token in plaintext in `~/dtk/.env`; nothing in the software put it there.
 
-Provisioning never needs a token: the repositories are public, so you clone them over HTTPS with no token, and `setup.sh` makes later submodule fetches use HTTPS as well. If a private fetch is ever required, read the token from a prompt so it never appears on the command line, then clear it:
+Provisioning never needs a token: the repository is public, so you clone it over HTTPS, and later updates are fetched over HTTPS as well. If a private fetch is ever required, read the token from a prompt so it never appears on the command line, then clear it:
 
 ```bash
 read -rs -p "Token: " GH_TOKEN && export GH_TOKEN

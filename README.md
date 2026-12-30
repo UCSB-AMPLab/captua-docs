@@ -1,6 +1,6 @@
 # Captua website
 
-The source of <https://captua.org/>, the website and guides for Captua, built with Hugo Extended and Pagefind. English guides are published under `/docs/` and Spanish guides under `/guia/`. The Captua application itself is in [digitization-toolkit-software](https://github.com/UCSB-AMPLab/digitization-toolkit-software).
+The source of <https://captua.org/>, the website and guides for Captua, built with Hugo Extended and Pagefind. English guides are published under `/docs/` and Spanish guides under `/guia/`. The Captua application itself is in [captua](https://github.com/UCSB-AMPLab/captua).
 
 ## Install and preview
 

@@ -14,8 +14,9 @@ Only an administrator can open **Users**. There you add the people who use the u
 | Administrator | Everything an operator and a reviewer do, and also manages users, projects, **Settings** and the unit. |
 | Operator | Creates volumes and captures, sets up the cameras, and sends finished volumes for review. |
 | Reviewer | Reviews the images, approves or rejects records, and marks queue items as finished. A reviewer doesn't capture. |
+| Quick scan only | Takes quick-scan pictures and collects them, and reaches no other screen. See [Quick scan for administrators](/docs/administrators/quick-scan/). |
 
-A fourth role, Testing, belongs to the single account of the testing space. You manage that account in **Settings › Testing**, not in **Users** (see [The testing space](/docs/administrators/the-testing-space/)).
+Another role, Testing, belongs to the single account of the testing space. You manage that account in **Settings › Testing**, not in **Users** (see [The testing space](/docs/administrators/the-testing-space/)).
 
 On a unit in Fisqua mode, operators don't create volumes or import lists.
 
@@ -38,6 +39,10 @@ In the person's row, open the actions menu and click "Edit".
 - **Account status:** when you set it to "Inactive", Captua signs the person out on every screen, and they can no longer sign in. Set it back to "Active" to let them sign in again.
 
 A deactivated person who tries to sign in sees this message: "This account is deactivated. An administrator can reactivate it."
+
+## Quick scan {#quick-scan}
+
+Quick scan lets a person take pictures of a few pages as JPEG files, outside any volume. In **Users**, each operator's and administrator's row, your own included, has a switch in the "Quick scan" column. The switch is off until you switch it on. Reviewers have no switch and cannot use quick scan. A "Quick scan only" account needs no switch. See [Quick scan for administrators](/docs/administrators/quick-scan/).
 
 ## Setting a new password for someone {#password}
 
@@ -65,4 +70,4 @@ In **Users** you cannot change your own role, deactivate or delete your own acco
 
 ## What Captua sends to Fisqua {#fisqua}
 
-On a unit in Fisqua mode, Captua sends Fisqua the list of administrators and operators: username, role, and whether the account is active. It sends the list after each change in **Users** and at least once a day. Reviewers and the testing account are not in the list. Captua never sends passwords. Accounts cannot be created from Fisqua.
+On a unit in Fisqua mode, Captua sends Fisqua the list of administrators and operators: username, role, and whether the account is active. It sends the list after each change in **Users** and at least once a day. Reviewers, "Quick scan only" accounts and the testing account are not in the list. Captua never sends passwords. Accounts cannot be created from Fisqua.

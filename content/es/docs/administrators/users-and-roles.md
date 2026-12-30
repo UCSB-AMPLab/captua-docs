@@ -14,8 +14,9 @@ Solo un administrador puede abrir **Usuarios**. Ahí agregas a las personas que 
 | Administrador | Todo lo que hacen un operario y un revisor. Además administra los usuarios, los proyectos, la **Configuración** y el equipo. |
 | Operario | Crea volúmenes y captura, prepara las cámaras y envía a revisión los volúmenes terminados. |
 | Revisor | Revisa las imágenes, aprueba o rechaza registros y marca como terminados los elementos de la cola. Un revisor no captura. |
+| Solo captura rápida | Toma fotos de captura rápida y las recoge. No puede abrir ninguna otra pantalla. Consulta [Captura rápida para administradores](/guia/administracion/captura-rapida/). |
 
-Un cuarto rol, Pruebas, es el de la única cuenta del espacio de pruebas. Esa cuenta se administra en **Configuración › Pruebas**, no en **Usuarios** (consulta [El espacio de pruebas](/guia/administracion/el-espacio-de-pruebas/)).
+Hay un rol más, Pruebas, que solo tiene la cuenta del espacio de pruebas. Esa cuenta se administra en **Configuración › Pruebas**, no en **Usuarios** (consulta [El espacio de pruebas](/guia/administracion/el-espacio-de-pruebas/)).
 
 En un equipo en modo Fisqua, los operarios no crean volúmenes ni importan listas.
 
@@ -38,6 +39,10 @@ En la fila de la persona, abre el menú de acciones y presiona "Editar".
 - **Estado de la cuenta:** si eliges "Inactivo", Captua cierra todas las sesiones de la persona, que ya no puede iniciar sesión. Para que pueda volver a hacerlo, elige de nuevo "Activo".
 
 Si una persona con la cuenta desactivada intenta iniciar sesión, ve este mensaje: "Esta cuenta está desactivada. Un administrador puede reactivarla."
+
+## Captura rápida {#quick-scan}
+
+Con la captura rápida, una persona toma fotos de unas pocas páginas en archivos JPEG, por fuera de cualquier volumen. En **Usuarios**, la fila de cada operario y de cada administrador, incluida la tuya, tiene un interruptor en la columna "Captura rápida". El interruptor está desactivado hasta que lo actives. Los revisores no tienen interruptor y no pueden usar la captura rápida. Una cuenta "Solo captura rápida" no necesita interruptor. Consulta [Captura rápida para administradores](/guia/administracion/captura-rapida/).
 
 ## Asignarle una contraseña nueva a alguien {#password}
 
@@ -65,4 +70,4 @@ En **Usuarios** no puedes cambiar tu propio rol, ni desactivar o eliminar tu cue
 
 ## Lo que Captua envía a Fisqua {#fisqua}
 
-En un equipo en modo Fisqua, Captua envía a Fisqua la lista de administradores y operarios: el nombre de usuario, el rol y si la cuenta está activa. La envía después de cada cambio en **Usuarios** y al menos una vez al día. La lista no incluye a los revisores ni la cuenta de pruebas. Captua nunca envía las contraseñas. Desde Fisqua no se pueden crear cuentas.
+En un equipo en modo Fisqua, Captua envía a Fisqua la lista de administradores y operarios: el nombre de usuario, el rol y si la cuenta está activa. La envía después de cada cambio en **Usuarios** y al menos una vez al día. La lista no incluye a los revisores, las cuentas "Solo captura rápida" ni la cuenta de pruebas. Captua nunca envía las contraseñas. Desde Fisqua no se pueden crear cuentas.

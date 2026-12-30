@@ -30,7 +30,7 @@ En el espacio de pruebas una persona puede:
 
 - crear proyectos y elegir entre "Solo JPEG" y "RAW y JPEG";
 - crear volúmenes y capturar en ellos;
-- descargar las imágenes o copiar un volumen de pruebas a una unidad USB con formato FAT32 o exFAT;
+- descargar las imágenes o copiar un volumen de pruebas a una memoria USB con formato FAT32 o exFAT;
 - eliminar los volúmenes y proyectos de pruebas.
 
 Ahí una persona no puede cambiar la configuración de las cámaras, enviar un volumen a revisión, revisar, exportar ni importar una lista. Nada pasa del espacio de pruebas al trabajo real ni viceversa.

@@ -9,23 +9,23 @@ toc: false
 
 A one-page guide for the people who operate the scanner. Print it and keep it next to the scanner.
 
-## Shutting down and restarting the scanner {#shutting-down-and-restarting-the-scanner}
+## Shutting down and restarting the unit {#shutting-down-and-restarting-the-scanner}
 
 1. If a capture is in progress, wait for Captua to finish it.
 2. Open the user menu. On any screen with the sidebar, such as **Overview** or **Projects**, click your user name at the bottom of the sidebar; if the sidebar is collapsed, click the box with the first two letters of your name. On the capture screen and the volume screen, click the circle with those letters at the top right.
-3. Click "Shut down the scanner", then "Yes, shut down" to confirm.
-4. Captua shows "Shutting down the scanner…". Unplug the power only when the screen is dark.
+3. Click "Shut down the unit", then "Yes, shut down" to confirm.
+4. Captua shows "Shutting down the unit…". Unplug the power only when the screen is dark.
 
-To restart, click "Restart the scanner" in the same menu, then "Yes, restart". The screen is dark for a moment. Don't unplug the power until you see the application again.
+To restart, click "Restart the unit" in the same menu, then "Yes, restart". The screen is dark for a moment. Don't unplug the power until you see the application again.
 
 If you are an administrator, you also have "Shut down" and "Restart" buttons in **Settings › Power**.
 
-**If the screen doesn't respond:** press the scanner's power button once. This shuts the scanner down safely. Wait until the screen is dark before you unplug the power.
+**If the screen doesn't respond:** press the unit's power button once. This shuts the unit down safely. Wait until the screen is dark before you unplug the power.
 
-**If the scanner stays on:** press **Ctrl+Alt+F2**, type `sudo poweroff`, and press Enter. Wait until the screen is dark.
+**If the unit stays on:** press **Ctrl+Alt+F2**, type `sudo poweroff`, and press Enter. Wait until the screen is dark.
 
 {{< callout type="warning" appearance="simple" >}}
-**Never unplug the power while the scanner is on:** you can damage the memory card and lose data.
+**Never unplug the power while the unit is on:** you can damage the memory card and lose data.
 {{< /callout >}}
 
 ## Switching screens {#switching-screens}
@@ -63,7 +63,7 @@ Once every record in the volume has been approved, you can export the volume fro
 
 1. On Canon DSLRs, check that the lens switch is on **MF** (see above).
 2. Switch that camera off and on again, then click "Reconnect cameras".
-3. If nothing changes, restart the scanner from the user menu (see above).
+3. If nothing changes, restart the unit from the user menu (see above).
 
 ## If the camera takes too long over a capture {#if-a-capture-takes-too-long}
 
@@ -93,4 +93,4 @@ In **Overview** Captua warns you earlier, under "Needs attention", when little f
 
 Press **Ctrl+Alt+F2**, type `sudo systemctl restart captua`, and press Enter. **You see no message while Captua is being restarted; this is normal.** Wait until you see the prompt again, which can take a minute or more, then go back to the application with **Ctrl+Alt+F1**.
 
-If you see a message saying that `captua.service` failed, or if the application still doesn't respond, shut the scanner down with the power button (see above) and switch it on again.
+If you see a message saying that `captua.service` failed, or if the application still doesn't respond, shut the unit down with the power button (see above) and switch it on again.
