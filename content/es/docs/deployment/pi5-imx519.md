@@ -17,7 +17,7 @@ Esta guía explica cómo conectar y configurar la cámara **Arducam IMX519** en 
 - Dos módulos de cámara Arducam IMX519, SKU B0371.
 - Dos cables planos CSI de **22 a 22 pines** (recomendamos 15 o 20 cm).
 - Fuente de alimentación oficial de Raspberry Pi, de 5 V/3 A o superior (recomendamos la fuente de 27 W).
-- Tarjeta microSD de 16 GB con Raspberry Pi OS instalado: Raspberry Pi OS (Legacy, 64-bit) Lite, basado en Debian 12 "Bookworm", o Raspberry Pi OS Lite (64-bit), basado en Debian 13 "Trixie". En Bookworm, Captua ofrece la previsualización, los controles de enfoque y zoom y la captura en RAW. En Trixie, desde Captua 0.4.0, Captua captura imágenes JPEG con estas cámaras y cada cámara enfoca por sí sola antes de cada captura; allí no hay previsualización.
+- Tarjeta microSD de 16 GB con Raspberry Pi OS instalado: Raspberry Pi OS (Legacy, 64-bit) Lite, basado en Debian 12 "Bookworm", o Raspberry Pi OS Lite (64-bit), basado en Debian 13 "Trixie". En Bookworm, Captua ofrece la previsualización, los controles de enfoque y zoom y la captura en RAW. En Trixie, desde Captua 0.4.0, Captua captura imágenes JPEG con estas cámaras y no hay previsualización. Allí las cámaras no enfocan por sí solas: antes de cada captura, Captua pone el lente de cada cámara en la posición que encontró con "Calibrar el enfoque" (consulta [El enfoque en Trixie](#focus-on-trixie)).
 
 Consulta los pasos iniciales de instalación de Raspberry Pi OS en la [documentación de Raspberry Pi](https://www.raspberrypi.com/documentation/computers/getting-started.html).
 
@@ -53,7 +53,7 @@ Después de conectar las cámaras, comprueba que todo esté firme. Instala los d
 
 ## 2. Configuración del software {#software-setup}
 
-**En Trixie**, omite los pasos 1 a 3: no hacen falta los paquetes de Arducam. En una Raspberry Pi 5 con Raspberry Pi OS Lite (64-bit), basado en Debian 13 "Trixie", las herramientas `rpicam-apps` del propio sistema detectan las dos cámaras una vez aplicada la configuración de arranque del paso 4.
+**En Trixie**, omite los pasos 1 a 3: no hacen falta los paquetes de Arducam. En una Raspberry Pi 5 con Raspberry Pi OS Lite (64-bit), basado en Debian 13 "Trixie", las herramientas `rpicam-apps` del propio sistema detectan las dos cámaras una vez aplicada la configuración de arranque del paso 4. Captua mueve los lentes de las cámaras con `v4l2-ctl`, del paquete `v4l-utils`. `scripts/setup.sh` lo instala; si en un equipo falta `v4l2-ctl`, instálalo con `sudo apt install v4l-utils`.
 
 **En Bookworm**, sigue los cuatro pasos. Para esta configuración seguimos la [guía de Arducam para configurar el software de IMX519](https://docs.arducam.com/Raspberry-Pi-Camera/Native-camera/16MP-IMX519/), en concreto las instrucciones para Raspberry Pi Bullseye OS 6.1.21 y versiones posteriores, y Bookworm OS.
 
@@ -163,7 +163,24 @@ rpicam-vid --camera 1 -t 10000 -o cam1.h264
 
 ---
 
-## 5. Solución de problemas {#troubleshooting}
+## 5. El enfoque en Trixie {#focus-on-trixie}
+
+En Trixie, las cámaras IMX519 no enfocan por sí solas, y `rpicam-still` no mueve sus lentes. Captua mueve el lente de cada cámara con `v4l2-ctl`:
+
+- **"Calibrar el enfoque"**: Captua busca la posición del lente con la que la imagen se ve más nítida y la guarda para esa cámara. Un administrador o un operario inicia la calibración desde la pantalla de captura (consulta [Calibrar el enfoque (cámaras Pi)](/guia/operacion/iniciar-la-jornada/#calibrate-the-focus-pi-cameras)).
+- **Antes de cada captura**, Captua lleva el lente a la posición guardada, si no está ya en ella. Si no hay una posición guardada para una cámara, Captua hace la captura con el lente en la posición en la que esté.
+- **Si Captua no puede mover el lente**, no captura nada y muestra "Captua no pudo ajustar el enfoque de la cámara derecha. Reinicia el equipo. Si sigue igual, revisa el cable de la cámara.", o el mismo mensaje con la cámara que corresponda.
+
+Captua busca el control del lente de cada cámara entre los subdispositivos V4L2 que están en el mismo nodo I²C del *devicetree* que la cámara: el control está en el subdispositivo que tiene `focus_absolute`. Si falta `v4l2-ctl`, o si no muestra ese control para una cámara, Captua no puede mover el lente de esa cámara y no ofrece "Calibrar el enfoque" para ella en la pantalla de captura. Para revisar tú el control del lente de una cámara:
+
+```bash
+v4l2-ctl --list-devices
+v4l2-ctl -d /dev/v4l-subdevN --list-ctrls   # busca focus_absolute
+```
+
+---
+
+## 6. Solución de problemas {#troubleshooting}
 
 **`Error -5: failed to read chip id`**
 

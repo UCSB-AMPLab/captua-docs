@@ -12,7 +12,7 @@ On the capture screen you see what each camera sees. You turn the page, press th
 Captua may ask you for up to three things when you open the capture screen. You can't capture until you have answered each one: Captua refuses the capture (see [When Captua does not capture](#when-captua-does-not-capture)).
 
 - **Which camera photographs which page.** If Captua doesn't know, it shows both images and asks "Which image is the odd/recto page?". Choose it and click "Confirm".
-- **The focus check**, on a scanner with Canon DSLR cameras. See [Starting the day](/docs/operators/starting-the-day/).
+- **The focus check**, on a unit with Canon DSLR cameras. See [Starting the day](/docs/operators/starting-the-day/).
 - **The color card shots.** If they are required on the unit, Captua shows "Take the color card shots". Place the card under each camera, under the same light as the pages, and click "Take shot" for each one. Click "Take again" if a shot isn't good, then "Continue". Captua asks again if someone changes the camera settings after the last shots.
 
 If you have no color card, click "Skip" and then "Skip the shots". Captua marks the volume as having no color card shots.
@@ -41,6 +41,22 @@ Before each capture, Captua checks that the unit is ready. If it is not, Captua 
 - **"Take or skip the color card shots before capturing."** The volume's color card shots are due. Captua shows the color card step again. Take or skip the shots, then capture again. Captua does not ask for the shots before a retake.
 - **"Captua could not read the list of cameras, so it captured nothing."** Check that the cameras are on and that their cables are connected. Then capture again.
 - **"A lens is on AF"** or **"Both lenses are on AF"**. See [Check the focus, in Starting the day](/docs/operators/starting-the-day/#check-the-focus-canon-dslr-cameras).
+- **"Captua did not capture: it could not set the right camera to the capture format chosen for it. Turn the camera off and on again, check that its mode dial is on a mode in which that format is available, then capture again."** On a unit with Canon DSLR cameras, Captua sets each camera to the format chosen for it under "Format" before it captures a page, a retake or a color card shot, and this camera refused the format. Captua names the camera concerned. Turn that camera off and on again, check its mode dial, and capture again.
+- **"Captua did not capture: it could not identify the right camera, so it does not know which capture format to set. Turn the camera off and on again, then capture again. If that does not help, restart the unit."** Captua could not tell which camera this is, so it could not read the format chosen for it. Turn the camera off and on again and capture again. If Captua refuses again, restart the unit.
+
+## When Captua warns you about a capture {#when-captua-warns-you-about-a-capture}
+
+After each capture, Captua checks the photos. If it finds one of the problems below, it keeps the capture and shows a notice. You can't capture again in that volume until you click "Continue anyway", which only closes the notice. Captua shows all the problems it finds in one notice, under one title, so read the whole notice.
+
+- **"Check the framing"**: the page reaches the top, bottom or outer edge of the photo, so part of it may be cut off. Captua says which camera and which edge. Move the volume or adjust the camera until the background shows past the page.
+- **"Check the zoom"**: the two cameras are at different focal lengths, or a camera's focal length has changed since the start of the volume. Check the zoom ring on the lens that Captua names. If you changed the zoom on purpose, you can go on.
+- **"Check the focus"**: the photo is less sharp than that camera's earlier photos in the volume. Check the focus ring on the lens, and check that nothing has been moved. Captua needs at least five earlier photos from that camera to compare with, and warns only when the photo is much less sharp.
+
+Click "Continue anyway", then look at the photo. If it is wrong, correct the cause and click "Retake the last opening", or "Retake the last image" with one camera.
+
+Captua marks the record "Check framing", "Focal lengths differ" or "Less sharp", so that you can find it later on the volume page. If the next captures have the same problem, Captua marks them too, but usually doesn't show the notice again.
+
+Captua can't find every page that is cut off. It checks only part of the photo's edges, and can't check a photo with a light background or a dark page. With two cameras, it also can't check the photos from a camera whose orientation is not set. Look at the edges of the page yourself.
 
 ## Retaking the last capture {#retaking-the-last-capture}
 

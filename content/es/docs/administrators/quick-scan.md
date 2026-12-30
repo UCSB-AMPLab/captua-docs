@@ -72,7 +72,7 @@ Avísale a la persona antes de liberar las cámaras, para que no tome otra foto 
 
 ## Cámaras réflex Canon configuradas en RAW {#canon-dslr-cameras-set-to-raw}
 
-La captura rápida solo toma fotos en JPEG. En un escáner con cámaras réflex Canon, una cámara puede estar configurada para guardar archivos RAW. Para cada foto de captura rápida con una de esas cámaras, Captua:
+La captura rápida solo toma fotos en JPEG. En un equipo con cámaras réflex Canon, una cámara puede estar configurada para guardar archivos RAW. Para cada foto de captura rápida con una de esas cámaras, Captua:
 
 1. lee el formato de la cámara;
 2. si no es JPEG, configura la cámara en JPEG;

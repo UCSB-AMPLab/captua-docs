@@ -17,7 +17,7 @@ This guide explains how to connect and configure the **Arducam IMX519** camera o
 * Arducam IMX519 Camera Module, SKU: B0371 x 2
 * CSI **22-to-22-pin Ribbon Cable** (15 cm or 20 cm recommended) x 2
 * Raspberry Pi Official Power Supply (5V/3A or higher, 27 W PSU recommended)
-* microSD Card 16 GB with Raspberry Pi OS installed: Raspberry Pi OS (Legacy, 64-bit) Lite, Debian 12 "Bookworm", or Raspberry Pi OS Lite (64-bit), Debian 13 "Trixie". On Bookworm, Captua has the preview, the focus and zoom controls and RAW capture. On Trixie, from Captua 0.4.0, Captua captures JPEG images with these cameras and each camera focuses by itself before every capture; there is no preview there.
+* microSD Card 16 GB with Raspberry Pi OS installed: Raspberry Pi OS (Legacy, 64-bit) Lite, Debian 12 "Bookworm", or Raspberry Pi OS Lite (64-bit), Debian 13 "Trixie". On Bookworm, Captua has the preview, the focus and zoom controls and RAW capture. On Trixie, from Captua 0.4.0, Captua captures JPEG images with these cameras, and there is no preview. The cameras do not focus by themselves on Trixie: Captua sets each camera's lens before every capture, at the position found with "Calibrate focus" (see [Focus on Trixie](#focus-on-trixie)).
 
 Initial setup steps for Raspberry Pi OS can be found in the [Raspberry Pi Documentation](https://www.raspberrypi.com/documentation/computers/getting-started.html).
 
@@ -53,7 +53,7 @@ After connecting the cameras, ensure everything is securely in place. Attach any
 
 ## 2. Software Setup {#software-setup}
 
-**On Trixie**, skip steps 1 to 3: Arducam's packages are not needed. On a Raspberry Pi 5 with Raspberry Pi OS Lite (64-bit), Debian 13 "Trixie", the system's own `rpicam-apps` detect both cameras once the boot configuration of step 4 is in place.
+**On Trixie**, skip steps 1 to 3: Arducam's packages are not needed. On a Raspberry Pi 5 with Raspberry Pi OS Lite (64-bit), Debian 13 "Trixie", the system's own `rpicam-apps` detect both cameras once the boot configuration of step 4 is in place. Captua sets the cameras' lenses through `v4l2-ctl`, from the `v4l-utils` package. `scripts/setup.sh` installs it; on a unit where `v4l2-ctl` is missing, install it with `sudo apt install v4l-utils`.
 
 **On Bookworm**, follow all four steps. For this step, we followed the [Arducam IMX519 Software Setup Guide](https://docs.arducam.com/Raspberry-Pi-Camera/Native-camera/16MP-IMX519/), specifically the instructions for Raspberry Pi Bullseye OS 6.1.21 and Later / Bookworm OS.
 
@@ -163,7 +163,24 @@ rpicam-vid --camera 1 -t 10000 -o cam1.h264
 
 ---
 
-## 5. Troubleshooting {#troubleshooting}
+## 5. Focus on Trixie {#focus-on-trixie}
+
+On Trixie, the IMX519 cameras do not focus by themselves, and `rpicam-still` does not set their lens. Captua sets each camera's lens itself, through `v4l2-ctl`:
+
+- **"Calibrate focus"**: Captua finds the sharpest position of the lens and stores it for that camera. An administrator or an operator starts it from the capture screen (see [Calibrate the focus (Pi cameras)](/docs/operators/starting-the-day/#calibrate-the-focus-pi-cameras)).
+- **Before every capture**, Captua writes the stored position to the camera's lens when the lens holds another position. When no position is stored for a camera, Captua takes its pictures at the position its lens holds.
+- **If Captua cannot set the lens**, it captures nothing and shows "Captua could not set the focus of the right camera. Restart the unit. If that does not help, check the camera's cable.", naming the camera concerned.
+
+Captua looks for each camera's lens control among the V4L2 subdevices on the same I²C node of the devicetree as the camera: it is the subdevice that has a `focus_absolute` control. If `v4l2-ctl` is missing, or lists no such control for a camera, Captua cannot set that camera's lens, and does not offer "Calibrate focus" for it on the capture screen. To check a camera's lens control by hand:
+
+```bash
+v4l2-ctl --list-devices
+v4l2-ctl -d /dev/v4l-subdevN --list-ctrls   # look for focus_absolute
+```
+
+---
+
+## 6. Troubleshooting {#troubleshooting}
 
 * **Error -5: failed to read chip id** → Sensor not responding on I²C
 

@@ -1,6 +1,6 @@
 /* Captua guides. Layout, type scale, spacing and components follow the
    redesigned Telar guides (telar-docs); colours and type come from the Captua
-   design tokens in digitization-toolkit-frontend src/app.css. Light only:
+   design tokens in captua frontend/src/app.css. Light only:
    every surface is painted explicitly. */
 @font-face{font-family:'Mulish';font-style:normal;font-weight:200 900;src:url('/fonts/Mulish.woff2') format('woff2');font-display:swap}
 

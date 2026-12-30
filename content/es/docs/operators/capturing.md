@@ -41,6 +41,22 @@ Antes de cada captura, Captua comprueba que el equipo esté listo. Si no lo est�
 - **"Toma u omite las fotos de la tarjeta de color antes de capturar."** Las fotos de la tarjeta de color del volumen están pendientes. Captua vuelve a mostrar el paso de la tarjeta de color. Toma u omite las fotos y vuelve a capturar. Antes de una recaptura, Captua no pide estas fotos.
 - **"Captua no pudo leer la lista de cámaras, así que no hizo la captura."** Revisa que las cámaras estén encendidas y que los cables estén conectados. Luego vuelve a capturar.
 - **"Un lente está en AF"** o **"Los dos lentes están en AF"**. Consulta [Revisar el enfoque, en Iniciar la jornada](/guia/operacion/iniciar-la-jornada/#check-the-focus-canon-dslr-cameras).
+- **"Captua no hizo la captura: no pudo configurar la cámara derecha en el formato de captura elegido para ella. Apágala y enciéndela de nuevo, revisa que el dial de modo esté en una posición en la que se pueda usar ese formato y vuelve a capturar."** En un equipo con cámaras réflex Canon, antes de cada captura, recaptura o foto de la tarjeta de color, Captua configura cada cámara en el formato que se eligió para ella en "Formato". Esta vez no pudo configurar una de ellas. Captua indica cuál. Apágala y enciéndela de nuevo, revisa el dial de modo y vuelve a capturar.
+- **"Captua no hizo la captura: no pudo identificar la cámara derecha, así que no sabe en qué formato de captura configurarla. Apágala, enciéndela de nuevo y vuelve a capturar. Si sigue igual, reinicia el equipo."** Captua no pudo determinar qué cámara es y por eso no sabe qué formato se eligió para ella. Apágala, enciéndela de nuevo y vuelve a capturar. Si Captua tampoco hace esa captura, reinicia el equipo.
+
+## Cuando Captua te avisa de un problema en una captura {#when-captua-warns-you-about-a-capture}
+
+Después de cada captura, Captua revisa las fotos. Si encuentra alguno de los problemas de esta lista, conserva la captura y muestra un aviso. No puedes volver a capturar en ese volumen hasta que presiones "Continuar de todos modos", que solo cierra el aviso. Captua reúne en un mismo aviso, con un solo título, todos los problemas que encuentra: léelo completo.
+
+- **"Revisa el encuadre"**: la página llega hasta el borde superior, inferior o exterior de la foto, así que una parte puede haber quedado por fuera. Captua indica qué cámara y qué borde. Mueve el volumen o ajusta la cámara hasta que se vea el fondo entre la página y el borde de la foto.
+- **"Revisa el zoom"**: las dos cámaras tienen distinto zoom (distancias focales distintas), o el zoom de una de ellas cambió desde el comienzo del volumen. Revisa el anillo de zoom en el lente que indica Captua. Si cambiaste el zoom a propósito, puedes continuar.
+- **"Revisa el enfoque"**: la foto quedó menos nítida que las anteriores de esa cámara en el volumen. Revisa el anillo de enfoque del lente y comprueba que no se haya movido nada. Para comparar, Captua necesita al menos cinco fotos anteriores de esa cámara, y solo te avisa cuando la diferencia es grande.
+
+Presiona "Continuar de todos modos" y mira la foto. Si quedó mal, corrige la causa y presiona "Volver a capturar el último par", o "Volver a capturar la última imagen" con una cámara.
+
+Captua marca el registro con "Encuadre por revisar", "Distancias focales distintas" o "Foto menos nítida", para que puedas encontrarlo después en la página del volumen. Si las capturas siguientes tienen el mismo problema, Captua también las marca, pero por lo general no vuelve a mostrar el aviso.
+
+Captua no puede detectar todas las páginas cortadas. Solo revisa una parte de los bordes de la foto, y no puede revisar una foto con el fondo claro o con una página oscura. Con dos cámaras, tampoco puede revisar las fotos de una cámara que no tenga configurada la orientación. Por eso, mira tú también los bordes de la página en cada foto.
 
 ## Repetir la última captura {#retaking-the-last-capture}
 

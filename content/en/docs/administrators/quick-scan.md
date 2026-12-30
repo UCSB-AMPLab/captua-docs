@@ -72,7 +72,7 @@ Tell the person before you release the cameras, so that they do not take another
 
 ## Canon DSLR cameras set to RAW {#canon-dslr-cameras-set-to-raw}
 
-Quick scan takes JPEG pictures only. On a scanner with Canon DSLR cameras, a camera can be set to save RAW files. For each quick scan picture with such a camera, Captua:
+Quick scan takes JPEG pictures only. On a unit with Canon DSLR cameras, a camera can be set to save RAW files. For each quick scan picture with such a camera, Captua:
 
 1. reads the camera's format;
 2. if it is not JPEG, sets the camera to JPEG;

@@ -5,7 +5,7 @@ translationKey: "docs-operators-quick-scan"
 docs_section: "operators"
 ---
 
-Con la captura rápida tomas fotos de unas pocas páginas con las cámaras del equipo y te las llevas en archivos JPEG. El equipo es el escáner: sus cámaras y el computador en el que se ejecuta Captua. Esta guía es para quien toma las fotos, con una cuenta de operario o de administrador, o con una cuenta "Solo captura rápida".
+Con la captura rápida tomas fotos de unas pocas páginas con las cámaras del equipo y te las llevas en archivos JPEG. El equipo es el computador en el que se ejecuta Captua, con sus cámaras. Esta guía es para quien toma las fotos, con una cuenta de operario o de administrador, o con una cuenta "Solo captura rápida".
 
 ## Para qué sirve la captura rápida {#what-quick-scan-is-for}
 

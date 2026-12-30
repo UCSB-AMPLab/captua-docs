@@ -5,14 +5,14 @@ translationKey: docs-operators-freeing-space
 docs_section: operators
 ---
 
-Captua saves the images on the scanner's SD card, and every capture takes up space on it. Once a volume is complete in the offsite copy (the copy kept outside the scanner), you can remove that volume's images from the SD card to free space. Operators and administrators can do this.
+Captua saves the images on the unit's SD card, and every capture takes up space on it. Once a volume is complete in the offsite copy (the copy kept outside the unit), you can remove that volume's images from the SD card to free space. Operators and administrators can do this.
 
 ## What happens when you free space {#what-happens-when-you-free-space}
 
-Captua removes from the SD card the volume's images and previews that are already verified in the offsite copy. It removes nothing that is not there.
+Captua removes from the SD card the volume's files that are already verified in the offsite copy: the images, and the previews of RAW captures. It removes nothing that is not there.
 
 - The images are still stored in the offsite copy.
-- Captua keeps the thumbnails on the scanner, so you can still browse the volume.
+- Captua keeps on the unit each image's thumbnail, 600 pixels on its longer side, and a reduced preview, 1,600 pixels on its longer side. You can still browse the volume and check its pages.
 - Later, an administrator can restore the images to the SD card. Only an administrator can do this.
 
 ## When to do it {#when-to-do-it}
@@ -33,7 +33,7 @@ If you need more space, repeat the steps with the next volume in the list.
 
 ## Which volumes to start with {#which-volumes-to-start-with}
 
-The first volume in the list is the one with the most space to free. Before you free a volume's space, check whether anyone asked you to keep it: if an administrator asked you to leave it on the scanner, don't free its space.
+The first volume in the list is the one with the most space to free. Before you free a volume's space, check whether anyone asked you to keep it: if an administrator asked you to leave it on the unit, don't free its space.
 
 Captua does not free the space of a volume that has records that have not been sent to review, so it leaves that volume out of the list. Under the list, Captua tells you how many volumes are left out for that reason, for example: "Captua leaves 1 volume out of the list because it holds records that have not been sent to review. You can free its space after sending them."
 
@@ -55,4 +55,12 @@ If Captua tells you under that message that some volumes are not listed, send th
 
 ## If you need to see an image that is no longer on the card {#if-you-need-to-see-an-image-that-is-no-longer-on-the-card}
 
-In a volume whose space you freed, Captua shows the thumbnails but not the full-size images. If you need to see one at full size, ask an administrator to restore the volume's images to the SD card.
+In a volume whose space you freed, Captua shows each image's reduced preview, labeled "Reduced preview (1,600 px)", instead of the full-size image. Over the image, Captua shows "Image stored offsite".
+
+If you need to see one image at full size, click "Download again at full size". Administrators and operators can do this, on a unit that can read the offsite copy. While Captua downloads the image from the offsite copy, it shows "Downloading at full size…" on the button. Captua then shows the image at full size, labeled "Temporary full size", and keeps it on the unit for 24 hours from the download. After that, Captua removes it and shows the reduced preview again. The volume stays freed.
+
+- If Captua shows "There is not enough free space on the unit to download the image at full size.", free space first.
+- If Captua shows "Other images are being downloaded. Try again in a moment.", wait and click the button again.
+- If Captua shows "The image could not be downloaded at full size. Try again later.", try again later.
+
+To bring all of a volume's images back to the SD card, ask an administrator to restore the volume.

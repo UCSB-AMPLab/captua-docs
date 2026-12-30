@@ -14,16 +14,10 @@ CHDK no sustituye el firmware de la cámara. La cámara lo carga desde una tarje
 
 ## Qué necesitas {#what-you-need}
 
-- **Dos cámaras Canon A2500.** La herramienta de preparación de tarjetas (`tools/flash_chdk.py`) descarga e instala CHDK 1.6.1-6315 específicamente para la A2500 con firmware 1.00A. No es un instalador general de CHDK para otros modelos Canon.
+- **Dos cámaras Canon A2500.** Captua se ha usado con cámaras A2500 que tienen el firmware 1.00A y CHDK 1.5.1. La herramienta de preparación de tarjetas (`tools/flash_chdk.py`) instala una versión posterior, CHDK 1.6.1-6315, que todavía no se ha probado con Captua. Desde diciembre de 2026, el archivo de esa versión ya no se puede descargar, así que con la herramienta solo puedes preparar tarjetas en un Mac que ya tenga una copia de ese archivo. La herramienta sirve solo para la A2500 con firmware 1.00A: no es un instalador general de CHDK para otros modelos Canon.
 - **Dos tarjetas SD**, una por cámara, preparadas según las instrucciones de esta guía.
-- **Un Mac** con una copia del repositorio [`pychdk`](https://github.com/UCSB-AMPLab/pychdk) en la etiqueta `v0.1.3`, para preparar las tarjetas. Esa es la versión que usa el backend, fijada en `backend/requirements.txt` y `backend/pixi.toml`. El repositorio de Captua no incluye `pychdk`. Instalarlo como paquete de Python, como hace el backend, tampoco incluye la herramienta de preparación: esta solo está en `tools/` dentro del repositorio y no forma parte del paquete. `tools/flash_chdk.py` solo funciona en macOS; usa `diskutil` del Mac para formatear y escribir la tarjeta.
+- **Un Mac** con una copia del repositorio [`pychdk`](https://github.com/UCSB-AMPLab/pychdk) en la etiqueta `v0.1.4`, para preparar las tarjetas. Esa es la versión que usa el backend, fijada en `backend/requirements.txt` y `backend/pixi.toml`. El repositorio de Captua no incluye `pychdk`. Instalarlo como paquete de Python, como hace el backend, tampoco incluye la herramienta de preparación: esta solo está en `tools/` dentro del repositorio y no forma parte del paquete. `tools/flash_chdk.py` solo funciona en macOS; usa `diskutil` del Mac para formatear y escribir la tarjeta.
 - **Un cable USB** por cámara para conectarla al equipo.
-
-{{< callout type="important" title="Todavía no hemos comprobado la captura por USB en estas cámaras" >}}
-El equipo captura la fotografía por el cable USB: la cámara envía la imagen directamente por el cable y nunca la escribe en su propia tarjeta SD. Todavía nadie ha probado esta transmisión con una A2500. Si la transmisión falla, ni `pychdk` v0.1.3 ni este backend intentan guardar la imagen en la tarjeta como alternativa: la captura falla por completo, sin crear un archivo en otro lugar, y no sabemos en qué estado queda la cámara. El backend también cierra la sesión de esa cámara y la retira de la lista de dispositivos; en la siguiente búsqueda tiene que abrirla de nuevo. Tampoco hemos comprobado si esa reconexión funciona sin problemas ni si la vista previa sigue funcionando después. Una misma prueba permitiría resolver esas dudas. El registro del backend muestra el error.
-
-Todavía no sabemos si la captura por transmisión funciona con estas cámaras; esa prueba está en la lista de pruebas pendientes en el banco de trabajo. Mientras no la hagamos, considera que la captura en la A2500 no está comprobada y no organices una jornada de digitalización que dependa de ella.
-{{< /callout >}}
 
 ## Indicarle a Captua qué cámaras tiene el equipo {#selecting-the-chdk-backend}
 
@@ -51,7 +45,7 @@ Prepara las tarjetas en un Mac con `tools/flash_chdk.py`, desde una copia del pr
 ```bash
 git clone https://github.com/UCSB-AMPLab/pychdk.git
 cd pychdk
-git checkout v0.1.3
+git checkout v0.1.4
 python3 tools/flash_chdk.py
 ```
 
@@ -88,12 +82,36 @@ Cuando vuelves a preparar una tarjeta, la herramienta conserva el identificador 
 Conecta las dos cámaras al equipo por USB y enciéndelas.
 
 {{< callout type="warning" appearance="simple" >}}
-La interfaz web habitual solo muestra el modelo y el índice de cada cámara, y presenta como utilizable cualquier índice de la lista. No muestra la paridad ni los errores que indican que una cámara aún no está lista. No uses esa interfaz para confirmar que las cámaras estén preparadas.
+Si Captua no puede capturar con una cámara conectada (por ejemplo, porque las dos cámaras tienen la misma paridad), en **Resumen** la marca con "No se puede capturar" y te pide que presiones "Revisar cámaras" para ver el motivo.
 {{< /callout >}}
 
-Consulta la lista de dispositivos con autenticación: `GET /cameras/devices`, la misma llamada que explicamos en "Asignar la paridad de una cámara". Cada cámara conectada debe aparecer con su modelo, su paridad (`odd` o `even`) y sin errores. Una cámara sin número de serie USB ni identificador propio muestra un error que indica que debes asignarle una paridad antes de capturar. Esto ocurre con estas cámaras compactas antes de la primera asignación. Asignar la paridad también crea su identificador.
+Un administrador también puede consultar, con autenticación, la lista de dispositivos: `GET /cameras/devices`, la misma llamada que explicamos en "Asignar la paridad de una cámara". Cada cámara conectada debe aparecer con su modelo, su paridad (`odd` o `even`) y sin errores. Una cámara sin número de serie USB ni identificador propio muestra un error que indica que debes asignarle una paridad antes de capturar. Esto ocurre con estas cámaras compactas antes de la primera asignación. Asignar la paridad también crea su identificador.
 
 Si acabas de volver a grabar una tarjeta o de cambiar una paridad manualmente, solicita otra búsqueda con `POST /cameras/rescan`, en lugar de usar el resultado de una consulta anterior. Esa búsqueda vuelve a leer la tarjeta de cada cámara conectada. Para solicitarla necesitas una sesión con el rol **Administrador** u **Operario**; para consultar la lista de dispositivos basta con cualquier sesión.
+
+## Qué configura Captua en cada cámara {#what-captua-sets-on-each-camera}
+
+Cada vez que Captua abre una cámara, la pone en modo ALT y en modo de disparo. Después:
+
+1. desbloquea el enfoque, si la cámara lo tenía bloqueado;
+2. lleva el zoom a la posición guardada para esa cámara, si hay una;
+3. restablece el enfoque guardado para esa cámara, si se guardó con esa misma posición del zoom (si no hay un enfoque guardado, la cámara enfoca antes de cada foto);
+4. ajusta el reloj de la cámara a la hora del equipo, si la diferencia es de más de 5 segundos;
+5. pone la cámara en el modo P, desactiva el filtro ND (de densidad neutra) y el flash, y elige la calidad JPEG más alta y el tamaño de imagen más grande, 4608 × 3456 píxeles;
+6. fija el balance de blancos y el ISO que un administrador haya elegido en "Exposición", en **Configuración › Cámaras**.
+
+Después de fijar los ajustes de los pasos 5 y 6, Captua los lee en la cámara para comprobarlos. Si la cámara no acepta un ajuste, o si Captua lee un valor distinto del que fijó, Captua anota ese ajuste en el registro del backend y sigue capturando con el valor que tenga la cámara. Si es un ajuste del paso 5, Captua lo incluye también en `settings_unconfirmed`, en la lista de dispositivos (`GET /cameras/devices`).
+
+### Exposición {#exposure}
+
+Para estas cámaras, Captua ofrece dos listas en la sección "Exposición" de **Configuración › Cámaras**: "Balance de blancos" e "ISO". Solo los administradores ven esa sección. Captua muestra los nombres de los valores en inglés:
+
+- **"Balance de blancos"**: "Auto" (automático), "Daylight" (luz de día), "Cloudy" (nublado), "Tungsten" (tungsteno), "Fluorescent" (fluorescente) y "Fluorescent H" (fluorescente H).
+- **"ISO"**: "Auto", "100", "200", "400", "800" y "1600".
+
+Las dos listas tienen también "Lo decide la cámara": con esa opción, Captua no cambia el valor. Captua solo puede llenar las listas después de abrir las cámaras; hasta entonces muestra "Captua todavía no ha leído las opciones de las cámaras. Abre la pantalla de captura y vuelve aquí."
+
+Cuando presionas "Guardar", Captua fija los valores de inmediato en todas las cámaras abiertas, los lee en ellas para comprobarlos y muestra "Exposición guardada. Captua fijó estos valores en las cámaras que están abiertas." En las cámaras que no estén abiertas, Captua fija los valores cuando las abre. Debajo de las listas, Captua muestra cada cámara abierta con los valores que leyó en ella, y nombra los que no pudo fijar: "Captua no pudo fijar estos valores: …".
 
 ## Asignar la paridad de una cámara {#assigning-a-cameras-parity}
 
@@ -146,7 +164,7 @@ Sigue este orden. La lista de cámaras puede mostrar los mismos síntomas para c
 
 **No aparece ninguna de las dos cámaras**
 
-Confirma que configuraste el backend CHDK y que reiniciaste el servicio después del cambio. Un equipo configurado con `picamera2` no puede detectar estas cámaras USB: solo busca el sensor conectado a la Pi por cable plano. Con gPhoto2 no puedes sacar la misma conclusión, porque usa un protocolo general de fotografía por USB. Que aparezcan cámaras, o que no aparezca ninguna, no basta para identificar el backend. Comprueba el archivo `.env`.
+Confirma que configuraste el backend CHDK y que reiniciaste el servicio después del cambio. Un equipo configurado con `picamera2` no puede detectar estas cámaras USB: solo busca el sensor conectado a la Pi por cable plano. Con gPhoto2 no puedes sacar la misma conclusión, porque usa un protocolo general de fotografía por USB. Que aparezcan cámaras, o que no aparezca ninguna, no basta para identificar el backend. Comprueba qué tipo de cámara usa Captua: en **Configuración › Cámaras** debe estar elegido "Cámaras Canon A2500 (CHDK)" o, si nadie ha elegido un tipo allí, el archivo `.env` no debe indicar otro tipo de cámara. Si `.env` no indica ninguno, Captua usa el tipo de las cámaras que estén conectadas cuando se inicia.
 
 **No aparece una cámara concreta y estás seguro de que preparaste bien su tarjeta**
 

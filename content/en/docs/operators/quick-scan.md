@@ -5,7 +5,7 @@ translationKey: docs-operators-quick-scan
 docs_section: operators
 ---
 
-With quick scan you take pictures of a few pages with the unit's cameras and take them away as JPEG files. The unit is the scanner: its cameras and the computer that runs Captua. This page is for the person who takes the pictures, with an operator's or an administrator's account, or with a "Quick scan only" account.
+With quick scan you take pictures of a few pages with the unit's cameras and take them away as JPEG files. The unit is the computer that runs Captua, with its cameras. This page is for the person who takes the pictures, with an operator's or an administrator's account, or with a "Quick scan only" account.
 
 ## What quick scan is for {#what-quick-scan-is-for}
 
