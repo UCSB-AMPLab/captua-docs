@@ -62,4 +62,6 @@ Captua can't find every page that is cut off. It checks only part of the photo's
 
 If the capture you just took is wrong (a hand in the frame, a page not flat), click "Retake the last opening", or "Retake the last image" with one camera, and confirm. Captua keeps the earlier images as earlier versions.
 
-Captua doesn't answer the capture key for this button: click it on the screen. Captua shows the button only for the capture you took last on this screen. To retake an earlier one, see [Retakes and pages never captured](/docs/operators/retakes/).
+Captua doesn't answer the capture key for this button: click it on the screen. Captua shows the button only for the capture you took last on this screen.
+
+To retake an earlier one, click the number of captures, for example "12 captures", and then the record's thumbnail. Click "Retake", then "Confirm". You can't retake a record that is in review or approved. If it is in review, first withdraw the volume with "Withdraw from review". See [Sending a finished volume for review](/docs/operators/card/#sending-a-finished-volume-for-review). To capture rejected or missing pages, see [Retakes and pages never captured](/docs/operators/retakes/).

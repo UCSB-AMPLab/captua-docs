@@ -62,4 +62,6 @@ Captua no puede detectar todas las páginas cortadas. Solo revisa una parte de l
 
 Si la captura que acabas de hacer quedó mal (una mano en la imagen, una página que no está plana), presiona "Volver a capturar el último par", o "Volver a capturar la última imagen" con una cámara, y confirma. Captua conserva las imágenes reemplazadas como versiones anteriores.
 
-Para este botón, Captua no responde a la tecla de captura: hay que presionarlo en la pantalla. Captua muestra el botón solo para la última captura que hiciste en esta pantalla. Para volver a capturar una anterior, consulta [Recapturas y páginas sin capturar](/guia/operacion/recapturas/).
+Para este botón, Captua no responde a la tecla de captura: hay que presionarlo en la pantalla. Captua muestra el botón solo para la última captura que hiciste en esta pantalla.
+
+Para volver a capturar una anterior, presiona el número de capturas, por ejemplo "12 capturas", y luego la miniatura del registro. Presiona "Volver a capturar" y luego "Confirmar". No puedes volver a capturar un registro que esté en revisión o aprobado. Si está en revisión, primero retira el volumen con "Retirar de revisión". Consulta [Enviar un volumen terminado a revisión](/guia/operacion/tarjeta/#sending-a-finished-volume-for-review). Para capturar páginas rechazadas o que faltan, consulta [Recapturas y páginas sin capturar](/guia/operacion/recapturas/).
